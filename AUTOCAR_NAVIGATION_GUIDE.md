@@ -21,6 +21,8 @@ The default map is:
 /home/friday/maps/prime_map.yaml
 ```
 
+The repository includes the matching map files in [`maps/`](maps/). If `/home/friday/maps/` does not already contain them, copy both `maps/prime_map.yaml` and `maps/prime_map.pgm` there before launching navigation.
+
 ## Launch with logging
 
 ```bash
