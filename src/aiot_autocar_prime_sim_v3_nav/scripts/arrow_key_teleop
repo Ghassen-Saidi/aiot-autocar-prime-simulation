@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Arrow-key teleoperation for the AIoT Ackermann vehicle.
+
+Reads terminal input in raw mode and decodes complete Linux ANSI arrow-key
+sequences (ESC [ A/B/C/D or ESC O A/B/C/D). Commands are published continuously
+until another key is pressed. Space or Esc sends zero velocity; q quits.
+"""
+
+import os
+import select
+import sys
+import termios
+import time
+import tty
+
+import rclpy
+from geometry_msgs.msg import Twist, TwistStamped
+from rclpy.node import Node
+
+
+HELP = """
+AIoT AutoCar Prime — arrow-key teleoperation
+
+  Up arrow     Forward
+  Down arrow   Reverse
+  Left arrow   Forward + left curve
+  Right arrow  Forward + right curve
+  Space / Esc  STOP
+  q            Quit
+
+The vehicle is Ackermann-steered: left/right commands drive a curved path;
+they do not rotate the vehicle in place. Keep this terminal focused.
+Commands remain active until another command is pressed.
+"""
+
+
+ARROW_KEYS = {
+    'A': 'UP',
+    'B': 'DOWN',
+    'C': 'RIGHT',
+    'D': 'LEFT',
+}
+
+
+def _read_byte_until(fd: int, deadline: float):
+    """Read one byte before a monotonic deadline, or return None."""
+    while time.monotonic() < deadline:
+        remaining = max(0.0, deadline - time.monotonic())
+        ready, _, _ = select.select([fd], [], [], min(0.02, remaining))
+        if ready:
+            value = os.read(fd, 1)
+            return value if value else None
+    return None
+
+
+def read_key(fd: int):
+    """Read one key, decoding complete CSI/SS3 arrow sequences.
+
+    Important: '[' and 'O' are introducers, not sequence-final bytes. Only
+    bytes read *after* the introducer are checked for the final A/B/C/D byte.
+    """
+    ready, _, _ = select.select([fd], [], [], 0.05)
+    if not ready:
+        return None
+
+    first = os.read(fd, 1)
+    if not first:
+        return None
+
+    if first != b'\x1b':
+        return first.decode('utf-8', errors='ignore') or None
+
+    # Allow the rest of a terminal escape sequence to arrive.
+    deadline = time.monotonic() + 0.15
+    introducer = _read_byte_until(fd, deadline)
+    if introducer not in (b'[', b'O'):
+        # A standalone Escape key is treated as stop.
+        return 'ESCAPE'
+
+    # For CSI (ESC [) and SS3 (ESC O), read through the final byte.
+    # This also handles modified forms such as ESC [ 1 ; 5 A.
+    while time.monotonic() < deadline:
+        char = _read_byte_until(fd, deadline)
+        if char is None:
+            break
+        value = char[0]
+        if 0x40 <= value <= 0x7E:
+            return ARROW_KEYS.get(chr(value), 'UNKNOWN')
+
+    return 'UNKNOWN'
+
+
+class ArrowKeyTeleop(Node):
+    def __init__(self):
+        super().__init__('arrow_key_teleop')
+        self.declare_parameter(
+            'cmd_topic',
+            '/ackermann_steering_controller/reference',
+        )
+        self.declare_parameter('publish_rate', 20.0)
+        self.cmd_topic = self.get_parameter('cmd_topic').value
+        publish_rate = float(self.get_parameter('publish_rate').value)
+        if publish_rate <= 0.0:
+            raise ValueError('publish_rate must be greater than zero')
+
+        self.publisher = self.create_publisher(TwistStamped, self.cmd_topic, 10)
+        self.command = Twist()
+        self.timer = self.create_timer(1.0 / publish_rate, self.publish_command)
+        self.get_logger().info(f'Publishing Ackermann commands on {self.cmd_topic}')
+
+    def set_command(self, speed: float, yaw_rate: float = 0.0) -> None:
+        self.command = Twist()
+        self.command.linear.x = speed
+        self.command.angular.z = yaw_rate
+
+    def publish_command(self) -> None:
+        self.publish_stamped_command()
+
+    def publish_stamped_command(self) -> None:
+        message = TwistStamped()
+        message.header.stamp = self.get_clock().now().to_msg()
+        message.header.frame_id = 'base_footprint'
+        message.twist = self.command
+        self.publisher.publish(message)
+
+    def stop(self) -> None:
+        self.set_command(0.0, 0.0)
+        self.publish_stamped_command()
+
+
+def main(args=None):
+    if not sys.stdin.isatty():
+        print(
+            'Error: arrow_key_teleop must run in an interactive terminal.',
+            file=sys.stderr,
+        )
+        return 2
+
+    rclpy.init(args=args)
+    node = ArrowKeyTeleop()
+    fd = sys.stdin.fileno()
+    old_settings = termios.tcgetattr(fd)
+
+    print(HELP)
+    print('Ready. Use the arrow keys; press Space or Esc to stop.')
+
+    try:
+        tty.setraw(fd)
+        while rclpy.ok():
+            rclpy.spin_once(node, timeout_sec=0.01)
+            key = read_key(fd)
+
+            if key == 'UP':
+                node.set_command(0.15, 0.0)
+                print('\rForward 0.15 m/s                         ', end='', flush=True)
+            elif key == 'DOWN':
+                node.set_command(-0.10, 0.0)
+                print('\rReverse 0.10 m/s                         ', end='', flush=True)
+            elif key == 'LEFT':
+                # Curvature = yaw_rate / speed = 0.18 / 0.12 = 1.5 1/m.
+                # Turning radius is about 0.67 m, above the model's 0.59 m minimum.
+                node.set_command(0.12, 0.18)
+                print('\rForward + left curve                     ', end='', flush=True)
+            elif key == 'RIGHT':
+                node.set_command(0.12, -0.18)
+                print('\rForward + right curve                    ', end='', flush=True)
+            elif key in (' ', 's', 'S', 'ESCAPE'):
+                node.stop()
+                print('\rSTOP                                      ', end='', flush=True)
+            elif key in ('q', 'Q', '\x03'):
+                break
+
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.stop()
+        # Allow the final zero command to be published before restoring the TTY.
+        for _ in range(3):
+            rclpy.spin_once(node, timeout_sec=0.02)
+        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+        print('\nTeleoperation stopped.')
+
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
