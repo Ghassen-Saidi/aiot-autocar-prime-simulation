@@ -1,65 +1,32 @@
 # AutoCar Prime navigation guide
 
-Open a terminal and run:
+Run from the repository root after building with `colcon build --symlink-install` in a ROS 2 Humble environment.
+
+## Launch
 
 ```bash
-cd /home/friday/ros2_ws
-chmod +x autocar_navigation.sh
+bash autocar_navigation.sh launch
+bash autocar_navigation.sh log
 ```
 
-## Launch without recording
+Both commands start Gazebo, the robot, controllers, Nav2, AMCL, and RViz, and use the bundled `maps/prime_map.yaml` by default. Both accept ROS launch arguments, for example:
 
 ```bash
-./autocar_navigation.sh launch
+bash autocar_navigation.sh log gui:=false map:=/absolute/path/to/map.yaml
 ```
 
-This starts Gazebo, the robot, controllers, Nav2, AMCL, the saved map, and RViz. RViz is started after Nav2 so that simulation time and localization TF are available.
+`gui:=false` disables the Gazebo client, not RViz. Keep a custom map YAML and its referenced image together. Set `WORKSPACE_DIR` if the built overlay is elsewhere, or `ROS_SETUP` if the Humble setup file is not `/opt/ros/humble/setup.bash`.
 
-The default map is:
+The `log` command creates a unique `navigation_*` directory under the workspace's `logs/` directory. Set `AUTOCAR_LOG_DIR` to choose a different base directory. It captures launch output, recorder output, and a rosbag that includes `/clock`, `/scan`, `/tf`, `/tf_static`, raw Ackermann odometry and odometry TF, AMCL pose, and navigation topics. Use Ctrl+C in the launch terminal to stop the session and let the recorder finalize.
 
-```text
-/home/friday/maps/prime_map.yaml
-```
-
-The repository includes the matching map files in [`maps/`](maps/). If `/home/friday/maps/` does not already contain them, copy both `maps/prime_map.yaml` and `maps/prime_map.pgm` there before launching navigation.
-
-## Launch with logging
+## Diagnose scan timing
 
 ```bash
-./autocar_navigation.sh log
+bash autocar_navigation.sh status
 ```
 
-Logs are saved under:
+For [issue #1](https://github.com/Ghassen-Saidi/aiot-autocar-prime-simulation/issues/1), start a fresh `log` run, wait for AMCL to become active, send a goal in RViz, and preserve `launch.log` and the bag. Do not reset Gazebo time or start SLAM Toolbox while running AMCL. Compare `/scan.header.stamp` against the available `odom -> base_footprint` TF samples around a drop. Compare the controller's private `tf_odometry` samples with the same edge on `/tf`, and check that `/clock` does not jump backward. A latest-transform lookup alone does not establish that a scan can be transformed at its timestamp.
 
-```text
-/home/friday/ros2_ws/logs/navigation_YYYYMMDD_HHMMSS/
-```
+The expected TF ownership is AMCL for `map -> odom`, the Ackermann controller via its relay for `odom -> base_footprint`, and `robot_state_publisher` for the fixed LiDAR transform. A publisher count on `/tf` is not an edge ownership check: several nodes legitimately publish different edges there. Use `ros2 topic info -v /clock` to inspect its publishers and verify only one simulator or clock source is running.
 
-The recording includes `/cmd_vel_nav`, `/cmd_vel`, stamped Ackermann commands, joint states, odometry, LiDAR, TF, map, AMCL pose, plans, costmaps, and Nav2 action feedback.
-
-Press `Ctrl+C` once to stop the launch and finalize the rosbag.
-
-## Stop everything
-
-```bash
-./autocar_navigation.sh stop
-```
-
-This stops Gazebo, RViz, Nav2, AMCL, controllers, relays, teleoperation, and rosbag recorders. Existing logs and bags are preserved.
-
-## Check status
-
-```bash
-./autocar_navigation.sh status
-```
-
-To verify the command chain manually:
-
-```bash
-ros2 topic echo /cmd_vel
-ros2 topic echo /ackermann_steering_controller/reference
-ros2 topic echo /joint_states
-ros2 topic echo /ackermann_steering_controller/odometry
-```
-
-The controller uses a safety timeout, so commands must be continuously published. Do not press Gazebo's `Reset Time` button while Nav2 or RViz is running.
+Prefer Ctrl+C in the original launch terminal. The legacy `bash autocar_navigation.sh stop` command matches processes by name and may stop unrelated ROS/Gazebo sessions on the same host.
