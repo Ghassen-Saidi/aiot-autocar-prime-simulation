@@ -1,0 +1,483 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="aiot_autocar_prime">
+  
+
+  <xacro:property name="wheel_radius" value="0.068"/>
+  <xacro:property name="wheel_width" value="0.045"/>
+  <xacro:property name="wheelbase" value="0.360"/>
+  <xacro:property name="track" value="0.290"/>
+  <xacro:property name="half_wheelbase" value="${wheelbase / 2.0}"/>
+  <xacro:property name="half_track" value="${track / 2.0}"/>
+
+  <material name="frame_black"><color rgba="0.12 0.14 0.16 1"/></material>
+  <material name="deck_graphite"><color rgba="0.28 0.31 0.34 1"/></material>
+  <material name="rubber"><color rgba="0.035 0.038 0.042 1"/></material>
+  <material name="rim"><color rgba="0.58 0.61 0.64 1"/></material>
+  <material name="metal"><color rgba="0.68 0.70 0.72 1"/></material>
+  <material name="battery_case"><color rgba="0.13 0.18 0.22 1"/></material>
+  <material name="pcb"><color rgba="0.035 0.25 0.16 1"/></material>
+  <material name="sensor_blue"><color rgba="0.12 0.42 0.62 1"/></material>
+  <material name="lens"><color rgba="0.015 0.035 0.055 1"/></material>
+  <material name="lamp_white"><color rgba="0.92 0.90 0.72 1"/></material>
+  <material name="lamp_red"><color rgba="0.72 0.055 0.035 1"/></material>
+  <material name="lamp_amber"><color rgba="0.95 0.40 0.035 1"/></material>
+
+  
+  <link name="base_footprint"/>
+
+  <link name="base_link">
+    <inertial>
+      
+      <origin xyz="0 0 0.010"/>
+      <mass value="4.840"/>
+      
+      <inertia ixx="0.020167" ixy="0" ixz="0"
+               iyy="0.104867" iyz="0" izz="0.116967"/>
+    </inertial>
+
+    
+    <visual>
+      <origin xyz="0 0 -0.035"/>
+      <geometry><box size="0.440 0.200 0.012"/></geometry>
+      <material name="frame_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.035"/>
+      <geometry><box size="0.440 0.200 0.012"/></geometry>
+    </collision>
+
+    
+    <visual><origin xyz="-0.160  0.085 0.018"/><geometry><cylinder radius="0.005" length="0.094"/></geometry><material name="metal"/></visual>
+    <visual><origin xyz="-0.160 -0.085 0.018"/><geometry><cylinder radius="0.005" length="0.094"/></geometry><material name="metal"/></visual>
+    <visual><origin xyz=" 0.160  0.085 0.018"/><geometry><cylinder radius="0.005" length="0.094"/></geometry><material name="metal"/></visual>
+    <visual><origin xyz=" 0.160 -0.085 0.018"/><geometry><cylinder radius="0.005" length="0.094"/></geometry><material name="metal"/></visual>
+
+    
+    <visual>
+      <origin xyz="0 0 0.070"/>
+      <geometry><box size="0.400 0.200 0.010"/></geometry>
+      <material name="deck_graphite"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.070"/>
+      <geometry><box size="0.400 0.200 0.010"/></geometry>
+    </collision>
+
+    
+    <visual>
+      <origin xyz="-0.045 0 -0.003"/>
+      <geometry><box size="0.180 0.085 0.035"/></geometry>
+      <material name="battery_case"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.045 0 -0.003"/>
+      <geometry><box size="0.180 0.085 0.035"/></geometry>
+    </collision>
+    <visual>
+      <origin xyz="0.060 0 0.042"/>
+      <geometry><box size="0.115 0.100 0.012"/></geometry>
+      <material name="pcb"/>
+    </visual>
+    <collision>
+      <origin xyz="0.060 0 0.042"/>
+      <geometry><box size="0.115 0.100 0.012"/></geometry>
+    </collision>
+    <visual>
+      <origin xyz="0.060 0 0.052"/>
+      <geometry><box size="0.048 0.036 0.008"/></geometry>
+      <material name="sensor_blue"/>
+    </visual>
+    <visual>
+      <origin xyz="0.095 0.030 0.052"/>
+      <geometry><box size="0.018 0.012 0.006"/></geometry>
+      <material name="metal"/>
+    </visual>
+
+    
+    <visual>
+      <origin xyz="0.278 0 -0.015"/>
+      <geometry><box size="0.044 0.340 0.050"/></geometry>
+      <material name="frame_black"/>
+    </visual>
+    <collision>
+      <origin xyz="0.278 0 -0.015"/>
+      <geometry><box size="0.044 0.340 0.050"/></geometry>
+    </collision>
+    <visual>
+      <origin xyz="-0.278 0 -0.015"/>
+      <geometry><box size="0.044 0.340 0.050"/></geometry>
+      <material name="frame_black"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.278 0 -0.015"/>
+      <geometry><box size="0.044 0.340 0.050"/></geometry>
+    </collision>
+
+    
+    <visual><origin xyz="-0.160  0.073 -0.010"/><geometry><box size="0.082 0.046 0.045"/></geometry><material name="deck_graphite"/></visual>
+    <visual><origin xyz="-0.160 -0.073 -0.010"/><geometry><box size="0.082 0.046 0.045"/></geometry><material name="deck_graphite"/></visual>
+    <visual><origin xyz="-0.185  0.073 -0.010" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.017" length="0.040"/></geometry><material name="metal"/></visual>
+    <visual><origin xyz="-0.185 -0.073 -0.010" rpy="1.5707963 0 0"/><geometry><cylinder radius="0.017" length="0.040"/></geometry><material name="metal"/></visual>
+
+    
+    <visual>
+      <origin xyz="0.180 0 0" rpy="1.5707963 0 0"/>
+      <geometry><cylinder radius="0.010" length="0.220"/></geometry>
+      <material name="metal"/>
+    </visual>
+    <visual>
+      <origin xyz="0.125 0 0.010"/>
+      <geometry><box size="0.060 0.050 0.032"/></geometry>
+      <material name="deck_graphite"/>
+    </visual>
+    <visual>
+      <origin xyz="0.155 0 0.028" rpy="1.5707963 0 0"/>
+      <geometry><cylinder radius="0.010" length="0.035"/></geometry>
+      <material name="metal"/>
+    </visual>
+
+    
+    <visual><origin xyz="0.296  0.105 -0.010"/><geometry><box size="0.008 0.045 0.014"/></geometry><material name="lamp_white"/></visual>
+    <visual><origin xyz="0.296 -0.105 -0.010"/><geometry><box size="0.008 0.045 0.014"/></geometry><material name="lamp_white"/></visual>
+    <visual><origin xyz="-0.296  0.105 -0.010"/><geometry><box size="0.008 0.045 0.014"/></geometry><material name="lamp_red"/></visual>
+    <visual><origin xyz="-0.296 -0.105 -0.010"/><geometry><box size="0.008 0.045 0.014"/></geometry><material name="lamp_red"/></visual>
+    <visual><origin xyz="0.296  0.065 -0.010"/><geometry><box size="0.008 0.012 0.014"/></geometry><material name="lamp_amber"/></visual>
+    <visual><origin xyz="-0.296 -0.065 -0.010"/><geometry><box size="0.008 0.012 0.014"/></geometry><material name="lamp_amber"/></visual>
+
+    
+    <visual>
+      <origin xyz="-0.150 0 0.091"/>
+      <geometry><box size="0.060 0.052 0.032"/></geometry>
+      <material name="deck_graphite"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.150 0 0.108"/>
+      <geometry><box size="0.040 0.030 0.003"/></geometry>
+      <material name="sensor_blue"/>
+    </visual>
+    <visual><origin xyz="-0.125  0.075 0.087"/><geometry><box size="0.030 0.030 0.024"/></geometry><material name="sensor_blue"/></visual>
+    <visual><origin xyz="-0.125 -0.075 0.087"/><geometry><box size="0.030 0.030 0.024"/></geometry><material name="sensor_blue"/></visual>
+    <visual><origin xyz=" 0.115  0.075 0.087"/><geometry><box size="0.030 0.030 0.024"/></geometry><material name="sensor_blue"/></visual>
+    <visual><origin xyz=" 0.115 -0.075 0.087"/><geometry><box size="0.030 0.030 0.024"/></geometry><material name="sensor_blue"/></visual>
+
+    
+    <visual>
+      <origin xyz="-0.135 0 0.1125"/>
+      <geometry><cylinder radius="0.008" length="0.075"/></geometry>
+      <material name="metal"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.135 0 0.079"/>
+      <geometry><cylinder radius="0.017" length="0.008"/></geometry>
+      <material name="deck_graphite"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.135 0 0.1125"/>
+      <geometry><cylinder radius="0.008" length="0.075"/></geometry>
+    </collision>
+
+    
+  </link>
+
+  <joint name="base_footprint_to_base_link" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
+  </joint>
+
+  
+  <xacro:macro name="prime_wheel" params="name">
+    <link name="${name}">
+      <inertial>
+        <origin xyz="0 0 0"/>
+        <mass value="0.220"/>
+        
+        <inertia ixx="0.000291445" ixy="0" ixz="0"
+                 iyy="0.000508640" iyz="0" izz="0.000291445"/>
+      </inertial>
+      <visual>
+        <origin rpy="1.57079632679 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+        <material name="rubber"/>
+      </visual>
+      <visual>
+        <origin rpy="1.57079632679 0 0"/>
+        <geometry><cylinder radius="0.034" length="0.031"/></geometry>
+        <material name="rim"/>
+      </visual>
+      <visual><origin xyz="0 0.018 0"/><geometry><box size="0.024 0.006 0.024"/></geometry><material name="metal"/></visual>
+      <visual><origin xyz="0 -0.018 0"/><geometry><box size="0.024 0.006 0.024"/></geometry><material name="metal"/></visual>
+      
+      <visual><origin xyz=" 0.022 0.018  0.000"/><geometry><box size="0.046 0.006 0.007"/></geometry><material name="metal"/></visual>
+      <visual><origin xyz=" 0.011 0.018 -0.019" rpy="0 1.0471975512 0"/><geometry><box size="0.046 0.006 0.007"/></geometry><material name="metal"/></visual>
+      <visual><origin xyz="-0.011 0.018 -0.019" rpy="0 2.0943951024 0"/><geometry><box size="0.046 0.006 0.007"/></geometry><material name="metal"/></visual>
+      <visual><origin xyz="-0.022 0.018  0.000" rpy="0 3.1415926536 0"/><geometry><box size="0.046 0.006 0.007"/></geometry><material name="metal"/></visual>
+      <visual><origin xyz="-0.011 0.018  0.019" rpy="0 4.1887902048 0"/><geometry><box size="0.046 0.006 0.007"/></geometry><material name="metal"/></visual>
+      <visual><origin xyz=" 0.011 0.018  0.019" rpy="0 5.2359877560 0"/><geometry><box size="0.046 0.006 0.007"/></geometry><material name="metal"/></visual>
+      
+      <visual><origin xyz=" 0.022 -0.018  0.000"/><geometry><box size="0.046 0.006 0.007"/></geometry><material name="metal"/></visual>
+      <visual><origin xyz=" 0.011 -0.018 -0.019" rpy="0 1.0471975512 0"/><geometry><box size="0.046 0.006 0.007"/></geometry><material name="metal"/></visual>
+      <visual><origin xyz="-0.011 -0.018 -0.019" rpy="0 2.0943951024 0"/><geometry><box size="0.046 0.006 0.007"/></geometry><material name="metal"/></visual>
+      <visual><origin xyz="-0.022 -0.018  0.000" rpy="0 3.1415926536 0"/><geometry><box size="0.046 0.006 0.007"/></geometry><material name="metal"/></visual>
+      <visual><origin xyz="-0.011 -0.018  0.019" rpy="0 4.1887902048 0"/><geometry><box size="0.046 0.006 0.007"/></geometry><material name="metal"/></visual>
+      <visual><origin xyz=" 0.011 -0.018  0.019" rpy="0 5.2359877560 0"/><geometry><box size="0.046 0.006 0.007"/></geometry><material name="metal"/></visual>
+      <visual>
+        <origin rpy="1.57079632679 0 0"/>
+        <geometry><cylinder radius="0.012" length="${wheel_width + 0.004}"/></geometry>
+        <material name="metal"/>
+      </visual>
+      <collision>
+        <origin rpy="1.57079632679 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+      </collision>
+    </link>
+  </xacro:macro>
+
+  <xacro:macro name="prime_steering_knuckle" params="name">
+    <link name="${name}">
+      <inertial>
+        <mass value="0.040"/>
+        
+        <inertia ixx="0.000009990" ixy="0" ixz="0"
+                 iyy="0.000009990" iyz="0" izz="0.000006480"/>
+      </inertial>
+      <visual><geometry><cylinder radius="0.018" length="0.045"/></geometry><material name="metal"/></visual>
+      <collision><geometry><cylinder radius="0.018" length="0.045"/></geometry></collision>
+    </link>
+  </xacro:macro>
+
+  
+  <xacro:prime_steering_knuckle name="front_left_steering_link"/>
+  <xacro:prime_steering_knuckle name="front_right_steering_link"/>
+  <xacro:prime_wheel name="front_left_wheel_link"/>
+  <xacro:prime_wheel name="front_right_wheel_link"/>
+
+  <joint name="front_left_steer_joint" type="revolute">
+    <parent link="base_link"/><child link="front_left_steering_link"/>
+    <origin xyz="${half_wheelbase} ${half_track} 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.55" upper="0.55" effort="20" velocity="2.5"/>
+    <dynamics damping="0.15" friction="0.01"/>
+  </joint>
+  <joint name="front_right_steer_joint" type="revolute">
+    <parent link="base_link"/><child link="front_right_steering_link"/>
+    <origin xyz="${half_wheelbase} -${half_track} 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.55" upper="0.55" effort="20" velocity="2.5"/>
+    <dynamics damping="0.15" friction="0.01"/>
+  </joint>
+  <joint name="front_left_wheel_spin_joint" type="continuous">
+    <parent link="front_left_steering_link"/><child link="front_left_wheel_link"/>
+    <axis xyz="0 1 0"/><dynamics damping="0.02" friction="0.001"/>
+  </joint>
+  <joint name="front_right_wheel_spin_joint" type="continuous">
+    <parent link="front_right_steering_link"/><child link="front_right_wheel_link"/>
+    <axis xyz="0 1 0"/><dynamics damping="0.02" friction="0.001"/>
+  </joint>
+
+  
+  <xacro:prime_wheel name="rear_left_wheel_link"/>
+  <xacro:prime_wheel name="rear_right_wheel_link"/>
+  <joint name="rear_left_wheel_joint" type="continuous">
+    <parent link="base_link"/><child link="rear_left_wheel_link"/>
+    <origin xyz="-${half_wheelbase} ${half_track} 0"/>
+    <axis xyz="0 1 0"/><dynamics damping="0.02" friction="0.001"/>
+  </joint>
+  <joint name="rear_right_wheel_joint" type="continuous">
+    <parent link="base_link"/><child link="rear_right_wheel_link"/>
+    <origin xyz="-${half_wheelbase} -${half_track} 0"/>
+    <axis xyz="0 1 0"/><dynamics damping="0.02" friction="0.001"/>
+  </joint>
+
+  
+  <link name="laser_link">
+    <inertial>
+      <origin xyz="0 0 -0.025"/>
+      <mass value="0.050"/>
+      <inertia ixx="0.000024870" ixy="0" ixz="0"
+               iyy="0.000024870" iyz="0" izz="0.000028900"/>
+    </inertial>
+    <visual><origin xyz="0 0 -0.025"/><geometry><cylinder radius="0.034" length="0.050"/></geometry><material name="frame_black"/></visual>
+    <visual><origin xyz="0 0 -0.005"/><geometry><cylinder radius="0.034" length="0.004"/></geometry><material name="sensor_blue"/></visual>
+    <collision><origin xyz="0 0 -0.025"/><geometry><cylinder radius="0.034" length="0.050"/></geometry></collision>
+  </link>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/><child link="laser_link"/>
+    <origin xyz="-0.135 0 0.150" rpy="0 0 0"/>
+  </joint>
+
+  
+  <link name="camera_pan_link">
+    <inertial>
+      <mass value="0.040"/>
+      <inertia ixx="0.000004080" ixy="0" ixz="0"
+               iyy="0.000004493" iyz="0" izz="0.000006413"/>
+    </inertial>
+    <visual><geometry><box size="0.032 0.030 0.018"/></geometry><material name="deck_graphite"/></visual>
+    <collision><geometry><box size="0.032 0.030 0.018"/></geometry></collision>
+  </link>
+  <joint name="camera_pan_joint" type="revolute">
+    <parent link="base_link"/><child link="camera_pan_link"/>
+    
+    <origin xyz="0.225 0 0.085"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.30" upper="1.30" effort="5" velocity="2.0"/>
+    <dynamics damping="0.08" friction="0.005"/>
+  </joint>
+
+  <link name="camera_tilt_link">
+    <inertial>
+      <mass value="0.040"/>
+      <inertia ixx="0.000004080" ixy="0" ixz="0"
+               iyy="0.000004493" iyz="0" izz="0.000006413"/>
+    </inertial>
+    
+    <visual><origin xyz="0  0.018 0.004"/><geometry><box size="0.040 0.006 0.026"/></geometry><material name="metal"/></visual>
+    <visual><origin xyz="0 -0.018 0.004"/><geometry><box size="0.040 0.006 0.026"/></geometry><material name="metal"/></visual>
+    <visual><origin xyz="0 0 0.006"/><geometry><box size="0.030 0.028 0.018"/></geometry><material name="deck_graphite"/></visual>
+    <collision><origin xyz="0 0 0.006"/><geometry><box size="0.030 0.028 0.018"/></geometry></collision>
+  </link>
+  <joint name="camera_tilt_joint" type="revolute">
+    <parent link="camera_pan_link"/><child link="camera_tilt_link"/>
+    <origin xyz="0 0 0.020"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.52" upper="0.52" effort="5" velocity="2.0"/>
+    <dynamics damping="0.08" friction="0.005"/>
+  </joint>
+
+  <link name="camera_link">
+    <inertial>
+      <mass value="0.040"/>
+      <inertia ixx="0.000010380" ixy="0" ixz="0"
+               iyy="0.000016443" iyz="0" izz="0.000019563"/>
+    </inertial>
+    <visual>
+      <geometry><box size="0.062 0.045 0.033"/></geometry>
+      <material name="deck_graphite"/>
+    </visual>
+    <visual>
+      <origin xyz="0.033 0 0" rpy="0 1.5707963 0"/>
+      <geometry><cylinder radius="0.011" length="0.006"/></geometry>
+      <material name="lens"/>
+    </visual>
+    <collision><geometry><box size="0.055 0.040 0.030"/></geometry></collision>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="camera_tilt_link"/><child link="camera_link"/>
+    <origin xyz="0 0 0.012"/>
+  </joint>
+  <link name="camera_optical_frame"/>
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/><child link="camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="-1.57079632679 0 -1.57079632679"/>
+  </joint>
+
+  
+  <link name="imu_link">
+    <inertial>
+      <mass value="0.030"/>
+      <inertia ixx="0.000002500" ixy="0" ixz="0"
+               iyy="0.000002500" iyz="0" izz="0.000003125"/>
+    </inertial>
+    <visual><geometry><box size="0.025 0.025 0.010"/></geometry><material name="sensor_blue"/></visual>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/><child link="imu_link"/>
+    <origin xyz="0.015 0 0.075"/>
+  </joint>
+
+  
+  <gazebo reference="base_link"><selfCollide>false</selfCollide></gazebo>
+  <gazebo reference="front_left_wheel_link"><mu1>1.2</mu1><mu2>1.2</mu2><kp>1000000</kp><kd>10</kd></gazebo>
+  <gazebo reference="front_right_wheel_link"><mu1>1.2</mu1><mu2>1.2</mu2><kp>1000000</kp><kd>10</kd></gazebo>
+  <gazebo reference="rear_left_wheel_link"><mu1>1.2</mu1><mu2>1.2</mu2><kp>1000000</kp><kd>10</kd></gazebo>
+  <gazebo reference="rear_right_wheel_link"><mu1>1.2</mu1><mu2>1.2</mu2><kp>1000000</kp><kd>10</kd></gazebo>
+
+  <gazebo reference="laser_link">
+    <sensor name="prime_lidar" type="ray">
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+      <update_rate>10.0</update_rate>
+      <ray>
+        <scan><horizontal>
+          <samples>400</samples><resolution>1</resolution>
+          <min_angle>-3.14159265359</min_angle><max_angle>3.14159265359</max_angle>
+        </horizontal></scan>
+        <range><min>0.15</min><max>12.0</max><resolution>0.01</resolution></range>
+      </ray>
+      <plugin name="prime_lidar_ros" filename="libgazebo_ros_ray_sensor.so">
+        <ros><remapping>~/out:=/scan</remapping></ros>
+        <output_type>sensor_msgs/LaserScan</output_type>
+        <frame_name>laser_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="camera_link">
+    <sensor name="prime_front_camera" type="camera">
+      <always_on>true</always_on><update_rate>30.0</update_rate>
+      <camera>
+        <horizontal_fov>2.7925268</horizontal_fov>
+        <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+        <clip><near>0.05</near><far>30.0</far></clip>
+      </camera>
+      <plugin name="prime_camera_ros" filename="libgazebo_ros_camera.so">
+        <ros><namespace>/camera</namespace></ros>
+        <camera_name>front</camera_name>
+        <frame_name>camera_optical_frame</frame_name>
+        <hack_baseline>0.0</hack_baseline>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="imu_link">
+    <sensor name="prime_imu" type="imu">
+      <always_on>true</always_on><update_rate>100.0</update_rate>
+      <plugin name="prime_imu_ros" filename="libgazebo_ros_imu_sensor.so">
+        <ros><namespace>/imu</namespace><remapping>~/out:=data</remapping></ros>
+        <frame_name>imu_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  
+  <ros2_control name="PrimeGazeboSystem" type="system">
+    <hardware><plugin>gazebo_ros2_control/GazeboSystem</plugin></hardware>
+    <joint name="front_left_steer_joint">
+      <command_interface name="position"><param name="min">-0.55</param><param name="max">0.55</param></command_interface>
+      <state_interface name="position"/><state_interface name="velocity"/>
+    </joint>
+    <joint name="front_right_steer_joint">
+      <command_interface name="position"><param name="min">-0.55</param><param name="max">0.55</param></command_interface>
+      <state_interface name="position"/><state_interface name="velocity"/>
+    </joint>
+    <joint name="front_left_wheel_spin_joint">
+      <state_interface name="position"/><state_interface name="velocity"/>
+    </joint>
+    <joint name="front_right_wheel_spin_joint">
+      <state_interface name="position"/><state_interface name="velocity"/>
+    </joint>
+    <joint name="rear_left_wheel_joint">
+      <command_interface name="velocity"><param name="min">-25</param><param name="max">25</param></command_interface>
+      <state_interface name="position"/><state_interface name="velocity"/>
+    </joint>
+    <joint name="rear_right_wheel_joint">
+      <command_interface name="velocity"><param name="min">-25</param><param name="max">25</param></command_interface>
+      <state_interface name="position"/><state_interface name="velocity"/>
+    </joint>
+    <joint name="camera_pan_joint">
+      <command_interface name="position"><param name="min">-1.30</param><param name="max">1.30</param></command_interface>
+      <state_interface name="position"/><state_interface name="velocity"/>
+    </joint>
+    <joint name="camera_tilt_joint">
+      <command_interface name="position"><param name="min">-0.52</param><param name="max">0.52</param></command_interface>
+      <state_interface name="position"/><state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+
+  <gazebo>
+    <plugin name="gazebo_ros2_control" filename="libgazebo_ros2_control.so">
+      <parameters>$(find aiot_autocar_prime_sim_v3_map)/config/ros2_controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+</robot>
