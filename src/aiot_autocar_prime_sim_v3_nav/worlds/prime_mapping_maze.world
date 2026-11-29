@@ -1,0 +1,168 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="prime_mapping_maze">
+    <include><uri>model://sun</uri></include>
+    <include><uri>model://ground_plane</uri></include>
+
+    <gravity>0 0 -9.81</gravity>
+    <physics name="default_physics" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+    <scene>
+      <ambient>0.55 0.55 0.55 1</ambient>
+      <background>0.72 0.76 0.80 1</background>
+      <shadows>true</shadows>
+      <grid>true</grid>
+    </scene>
+
+    <!-- Static 10 m x 10 m indoor mapping maze, adapted/recentered from the
+         room_with_walls_1 / room_with_walls_10x10 layout in yojuna/robot_worlds. -->
+    <model name="prime_mapping_maze_walls">
+      <static>true</static>
+      <link name="walls">
+      <collision name="south_boundary_collision">
+        <pose>-0.119159 -4.927360 1.250 0 0 0.000000</pose>
+        <geometry><box><size>10.000 0.150 2.500</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface>
+      </collision>
+      <visual name="south_boundary_visual">
+        <pose>-0.119159 -4.927360 1.250 0 0 0.000000</pose>
+        <geometry><box><size>10.000 0.150 2.500</size></box></geometry>
+        <material>
+          <ambient>0.50 0.53 0.57 1</ambient>
+          <diffuse>0.68 0.71 0.74 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="north_boundary_collision">
+        <pose>-0.119159 4.922640 1.250 0 0 3.141590</pose>
+        <geometry><box><size>10.000 0.150 2.500</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface>
+      </collision>
+      <visual name="north_boundary_visual">
+        <pose>-0.119159 4.922640 1.250 0 0 3.141590</pose>
+        <geometry><box><size>10.000 0.150 2.500</size></box></geometry>
+        <material>
+          <ambient>0.50 0.53 0.57 1</ambient>
+          <diffuse>0.68 0.71 0.74 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="east_boundary_collision">
+        <pose>4.805840 -0.002362 1.250 0 0 1.570800</pose>
+        <geometry><box><size>10.000 0.150 2.500</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface>
+      </collision>
+      <visual name="east_boundary_visual">
+        <pose>4.805840 -0.002362 1.250 0 0 1.570800</pose>
+        <geometry><box><size>10.000 0.150 2.500</size></box></geometry>
+        <material>
+          <ambient>0.50 0.53 0.57 1</ambient>
+          <diffuse>0.68 0.71 0.74 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="west_boundary_collision">
+        <pose>-5.044160 -0.002362 1.250 0 0 -1.570800</pose>
+        <geometry><box><size>10.000 0.150 2.500</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface>
+      </collision>
+      <visual name="west_boundary_visual">
+        <pose>-5.044160 -0.002362 1.250 0 0 -1.570800</pose>
+        <geometry><box><size>10.000 0.150 2.500</size></box></geometry>
+        <material>
+          <ambient>0.50 0.53 0.57 1</ambient>
+          <diffuse>0.68 0.71 0.74 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="partition_nw_vertical_collision">
+        <pose>-2.646660 3.752360 1.250 0 0 -1.570800</pose>
+        <geometry><box><size>2.500 0.150 2.500</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface>
+      </collision>
+      <visual name="partition_nw_vertical_visual">
+        <pose>-2.646660 3.752360 1.250 0 0 -1.570800</pose>
+        <geometry><box><size>2.500 0.150 2.500</size></box></geometry>
+        <material>
+          <ambient>0.50 0.53 0.57 1</ambient>
+          <diffuse>0.68 0.71 0.74 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="partition_west_horizontal_collision">
+        <pose>-3.840660 0.028362 1.250 0 0 0.000000</pose>
+        <geometry><box><size>2.500 0.150 2.500</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface>
+      </collision>
+      <visual name="partition_west_horizontal_visual">
+        <pose>-3.840660 0.028362 1.250 0 0 0.000000</pose>
+        <geometry><box><size>2.500 0.150 2.500</size></box></geometry>
+        <material>
+          <ambient>0.50 0.53 0.57 1</ambient>
+          <diffuse>0.68 0.71 0.74 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="partition_west_south_vertical_collision">
+        <pose>-2.635160 -2.991640 1.250 0 0 1.570800</pose>
+        <geometry><box><size>4.000 0.150 2.500</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface>
+      </collision>
+      <visual name="partition_west_south_vertical_visual">
+        <pose>-2.635160 -2.991640 1.250 0 0 1.570800</pose>
+        <geometry><box><size>4.000 0.150 2.500</size></box></geometry>
+        <material>
+          <ambient>0.50 0.53 0.57 1</ambient>
+          <diffuse>0.68 0.71 0.74 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="partition_center_vertical_collision">
+        <pose>-0.243157 2.002360 1.250 0 0 -1.570800</pose>
+        <geometry><box><size>6.000 0.150 2.500</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface>
+      </collision>
+      <visual name="partition_center_vertical_visual">
+        <pose>-0.243157 2.002360 1.250 0 0 -1.570800</pose>
+        <geometry><box><size>6.000 0.150 2.500</size></box></geometry>
+        <material>
+          <ambient>0.50 0.53 0.57 1</ambient>
+          <diffuse>0.68 0.71 0.74 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="partition_center_south_vertical_collision">
+        <pose>-0.220157 -3.741640 1.250 0 0 1.570800</pose>
+        <geometry><box><size>2.500 0.150 2.500</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface>
+      </collision>
+      <visual name="partition_center_south_vertical_visual">
+        <pose>-0.220157 -3.741640 1.250 0 0 1.570800</pose>
+        <geometry><box><size>2.500 0.150 2.500</size></box></geometry>
+        <material>
+          <ambient>0.50 0.53 0.57 1</ambient>
+          <diffuse>0.68 0.71 0.74 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      <collision name="partition_east_horizontal_collision">
+        <pose>1.443340 0.476862 1.250 0 0 0.000000</pose>
+        <geometry><box><size>3.500 0.150 2.500</size></box></geometry>
+        <surface><friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction></surface>
+      </collision>
+      <visual name="partition_east_horizontal_visual">
+        <pose>1.443340 0.476862 1.250 0 0 0.000000</pose>
+        <geometry><box><size>3.500 0.150 2.500</size></box></geometry>
+        <material>
+          <ambient>0.50 0.53 0.57 1</ambient>
+          <diffuse>0.68 0.71 0.74 1</diffuse>
+          <specular>0.05 0.05 0.05 1</specular>
+        </material>
+      </visual>
+      </link>
+    </model>
+  </world>
+</sdf>
