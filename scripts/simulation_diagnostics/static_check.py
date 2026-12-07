@@ -7,7 +7,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 PACKAGES = [
     "src/aiot_autocar_prime_sim/package.xml",
     "src/aiot_autocar_prime_sim_v3_map/package.xml",
