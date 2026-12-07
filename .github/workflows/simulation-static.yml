@@ -1,5 +1,6 @@
 name: Simulation static validation
 on:
+  workflow_dispatch:
   push:
     branches:
       - simulation/gazebo-classic-humble
