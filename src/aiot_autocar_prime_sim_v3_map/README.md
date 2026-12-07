@@ -1,6 +1,6 @@
-# AIoT AutoCar Prime — ROS 2 Humble / Gazebo Classic / 2D SLAM
+# AIoT AutoCar Prime — ROS 2 Humble / Gazebo Fortress / 2D SLAM
 
-This package is a separate SLAM-enabled copy of `aiot_autocar_prime_sim`. The source package is not modified. It retains the robot model, Gazebo Classic simulation, LiDAR, IMU, camera and Ackermann controller, and adds an online asynchronous SLAM Toolbox configuration plus dedicated launch files.
+This package is a separate SLAM-enabled copy of `aiot_autocar_prime_sim`. The source package is not modified. It retains the robot model, Gazebo Fortress simulation, LiDAR, IMU, camera and Ackermann controller, and adds an online asynchronous SLAM Toolbox configuration plus dedicated launch files.
 
 The model is an engineering approximation, not an official Hanback CAD model. Several dimensions and sensor mounting coordinates are estimated and should be measured before transferring the setup to the physical vehicle.
 
@@ -17,11 +17,11 @@ The model is an engineering approximation, not an official Hanback CAD model. Se
 
 - Ubuntu 22.04
 - ROS 2 Humble
-- Gazebo Classic 11 and `gazebo_ros`
-- `gazebo_ros2_control`
+- Gazebo Fortress and `ros_gz_sim` and `ros_gz_bridge`
+- `gz_ros2_control`
 - `slam_toolbox`
 
-This is a Gazebo Classic package, not a Gazebo Fortress or Harmonic package.
+This is the Gazebo Fortress variant. It uses Gazebo Sim plugins, the ROS-Gazebo bridge, and gz_ros2_control.
 
 ## Install dependencies
 
@@ -32,8 +32,8 @@ sudo apt install -y \
   ros-humble-robot-state-publisher \
   ros-humble-joint-state-publisher-gui \
   ros-humble-rviz2 \
-  ros-humble-gazebo-ros-pkgs \
-  ros-humble-gazebo-ros2-control \
+  ros-humble-ros-gz \
+  ros-humble-gz-ros2-control \
   ros-humble-ros2-control \
   ros-humble-ros2-controllers \
   ros-humble-position-controllers \
@@ -262,7 +262,7 @@ If CPU usage or scan processing backlog becomes excessive, increase `minimum_tim
 1. SLAM Toolbox is a **2D** SLAM system. It assumes the LiDAR scan plane remains approximately level. Significant pitch and roll over uneven ground can distort a 2D map; this package does not yet compensate the scan using IMU attitude.
 2. The IMU topic is provided by the simulation, but this package does not fuse IMU data with wheel odometry. A later integration can add `robot_localization` and feed its filtered `odom -> base_footprint` transform to SLAM Toolbox. Do not run two publishers for the same TF edge.
 3. The Ackermann model, wheel odometry, wheelbase, steering limits and sensor extrinsics are approximations. Validate the transform and odometry behavior in Gazebo before drawing conclusions about SLAM quality.
-4. This package has been statically checked for XML, YAML, Python syntax and package references in the build container. It has not been run inside your Ubuntu 22.04 / ROS 2 Humble / Gazebo Classic environment; runtime verification remains necessary.
+4. This package has been statically checked for XML, YAML, Python syntax and package references in the build container. It has not been run inside your Ubuntu 22.04 / ROS 2 Humble / Gazebo Fortress environment; runtime verification remains necessary.
 
 ## Original model information
 
