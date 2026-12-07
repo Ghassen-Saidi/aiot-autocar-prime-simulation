@@ -22,8 +22,8 @@ For Fortress, install `ros-humble-ros-gz` and `ros-humble-gz-ros2-control`. For 
 ## Test before navigating
 
 ```bash
-./scripts/simulation_diagnostics/test_fortress_humble.sh preflight
-./scripts/simulation_diagnostics/test_fortress_humble.sh session nav map:=/absolute/path/to/maps/prime_map.yaml
+bash scripts/simulation_diagnostics/test_fortress_humble.sh preflight
+bash scripts/simulation_diagnostics/test_fortress_humble.sh session nav map:=/absolute/path/to/maps/prime_map.yaml
 ```
 
 Use `session mapping` to run SLAM mapping. Runtime diagnostics are saved under `logs/sim_diagnostics` and inspect `/clock`, `/scan`, timestamp regressions, exact-stamp `odom -> laser_link` TF, controller odometry, node/service discovery, topic types, QoS and command-path connectivity.
