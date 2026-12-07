@@ -93,7 +93,7 @@ Per-link URDF materials are retained; there is no Gazebo material override on `b
 - Gazebo Fortress (`ros_gz_sim` and `ros_gz_bridge`)
 - `gz_ros2_control`
 
-This is a Gazebo Fortress package, not a Gazebo Fortress/Harmonic package.
+This is the Gazebo Fortress variant. Use the repository-root SIMULATION_TESTING.md for simulator-specific installation and test instructions.
 
 ## Install dependencies
 
