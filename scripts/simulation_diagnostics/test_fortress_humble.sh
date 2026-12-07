@@ -21,11 +21,13 @@ case "$ACTION" in
   MODE="${1:-nav}"
   if (($#)); then shift; fi
   "$HERE/preflight.sh" "$PROFILE"
+  python3 "$HERE/static_check.py" --profile "$PROFILE"
   if [[ "${AUTOCAR_SKIP_BUILD:-0}" != 1 ]]; then colcon build --symlink-install; source "$ROOT/install/setup.bash"; fi
   python3 "$HERE/live_monitor.py" --mode "$MODE" --report-dir "$AUTOCAR_DIAG_DIR" >"$AUTOCAR_DIAG_DIR/monitor.log" 2>&1 &
   MPID=$!
   cleanup(){ kill -INT "$MPID" 2>/dev/null || true; wait "$MPID" 2>/dev/null || true; }
   trap cleanup EXIT INT TERM
+  echo "Diagnostics folder: $AUTOCAR_DIAG_DIR"
   if [[ "$MODE" == mapping ]]; then
    ros2 launch aiot_autocar_prime_sim_v3_map mapping.launch.py "$@" 2>&1 | tee "$AUTOCAR_DIAG_DIR/launch.log"
   elif [[ "$MODE" == nav ]]; then
