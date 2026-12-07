@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT="$(cd "$(dirname "$0")/../../.." && pwd -P)"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 PROFILE="${1:?Usage: preflight.sh <classic-humble|fortress-humble|harmonic-humble>}"
 PASS=0; WARN=0; FAIL=0
 TMP="$(mktemp -d)"
