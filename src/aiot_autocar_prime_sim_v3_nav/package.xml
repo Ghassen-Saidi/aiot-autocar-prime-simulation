@@ -2,7 +2,7 @@
 <package format="3">
   <name>aiot_autocar_prime_sim_v3_nav</name>
   <version>0.5.1</version>
-  <description>AIoT AutoCar Prime ROS 2 Humble / Gazebo Fortress simulation with 2D SLAM Toolbox and Ackermann-aware Nav2 navigation.</description>
+  <description>AIoT AutoCar Prime ROS 2 Humble / Gazebo Harmonic simulation with 2D SLAM Toolbox and Ackermann-aware Nav2 navigation.</description>
   <maintainer email="maintainer@example.com">AIoT AutoCar Prime simulation contributors</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
