@@ -52,3 +52,9 @@ done
 colcon list >/dev/null 2>&1 && pass "colcon workspace discovery" || fail "colcon list failed"
 echo "Preflight: $PASS pass, $WARN warning, $FAIL fail"
 (( FAIL == 0 ))
+
+for world in "$ROOT/src/aiot_autocar_prime_sim/worlds/empty.world" "$ROOT/src/aiot_autocar_prime_sim_v3_map/worlds/empty.world" "$ROOT/src/aiot_autocar_prime_sim_v3_nav/worlds/prime_mapping_maze.world"; do
+ if [[ "$sim" == fortress ]]; then sdf_cmd=ign; else sdf_cmd=gz; fi
+ if command -v "$sdf_cmd" >/dev/null 2>&1 && "$sdf_cmd" sdf -k "$world" >/dev/null 2>&1; then pass "SDF parses: $world"; else fail "SDF validation failed with $sdf_cmd: $world"; fi
+done
+python3 "$ROOT/scripts/simulation_diagnostics/static_check.py" --profile "$PROFILE" || fail "Static repository checks failed"
