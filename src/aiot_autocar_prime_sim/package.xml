@@ -2,7 +2,7 @@
 <package format="3">
   <name>aiot_autocar_prime_sim</name>
   <version>0.3.0</version>
-  <description>Engineering-approximation ROS 2 Humble and Gazebo Fortress model of the Hanback AIoT AutoCar Prime.</description>
+  <description>Engineering-approximation ROS 2 Humble and Gazebo Harmonic model of the Hanback AIoT AutoCar Prime.</description>
   <maintainer email="maintainer@example.com">AIoT AutoCar Prime simulation contributors</maintainer>
   <license>Apache-2.0</license>
 
