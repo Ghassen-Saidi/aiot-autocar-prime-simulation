@@ -49,7 +49,7 @@ case "$sim" in
   if command -v gz >/dev/null 2>&1; then
    harm_ver="$(gz sim --versions 2>&1 || true)"
    echo "$harm_ver" | head -n5
-   if grep -Eq '(^|[^0-9])8\\.[0-9]+' <<<"$harm_ver"; then pass "Gazebo Harmonic 8 detected"; else fail "Expected Harmonic major 8; detected version: $harm_ver"; fi
+   if grep -Eq '(^|[^0-9])8[.][0-9]+' <<<"$harm_ver"; then pass "Gazebo Harmonic 8 detected"; else fail "Expected Harmonic major 8; detected version: $harm_ver"; fi
   else fail "gz executable missing"; fi
   if dpkg-query -W -f='${Status}' gz-harmonic 2>/dev/null | grep -q 'install ok installed'; then pass "gz-harmonic installed"; else warn "gz-harmonic dpkg package not detected"; fi
   [[ "${GZ_VERSION:-}" == harmonic ]] && pass "GZ_VERSION=harmonic" || fail "GZ_VERSION=harmonic not set (source the Harmonic gz_ros2_control overlay)"
