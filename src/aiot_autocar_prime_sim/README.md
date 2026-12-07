@@ -1,4 +1,4 @@
-# AIoT AutoCar Prime — ROS 2 Humble / Gazebo Classic
+# AIoT AutoCar Prime — ROS 2 Humble / Gazebo Fortress
 
 This is an engineering-approximation model of the Hanback Electronics AIoT AutoCar Prime. It is not an official Hanback CAD model. The manufacturer's published outer envelope and mass are used as targets; wheel geometry, internal frame dimensions, axle geometry and sensor mounting coordinates remain estimates until physically measured.
 
@@ -81,7 +81,7 @@ This is a consistent first approximation, not a measured inertia of the real spo
 - Two-axis camera pan/tilt controlled through `ros2_control`.
 - 360-degree LiDAR `/scan` at 10 Hz, nominal 12 m range and 400 samples per revolution (0.9-degree step).
 - Wide-angle camera in `/camera` namespace, 160-degree horizontal FOV.
-- IMU `/imu/data` at 100 Hz.
+- IMU `/imu` at 100 Hz.
 - Ackermann steering controller with rear-wheel traction.
 
 Per-link URDF materials are retained; there is no Gazebo material override on `base_link`.
@@ -90,10 +90,10 @@ Per-link URDF materials are retained; there is no Gazebo material override on `b
 
 - Ubuntu 22.04
 - ROS 2 Humble
-- Gazebo Classic 11 (`gazebo_ros`)
-- `gazebo_ros2_control`
+- Gazebo Fortress (`ros_gz_sim` and `ros_gz_bridge`)
+- `gz_ros2_control`
 
-This is a Gazebo Classic package, not a Gazebo Fortress/Harmonic package.
+This is a Gazebo Fortress package, not a Gazebo Fortress/Harmonic package.
 
 ## Install dependencies
 
@@ -104,8 +104,8 @@ sudo apt install -y \
   ros-humble-robot-state-publisher \
   ros-humble-joint-state-publisher-gui \
   ros-humble-rviz2 \
-  ros-humble-gazebo-ros-pkgs \
-  ros-humble-gazebo-ros2-control \
+  ros-humble-ros-gz \
+  ros-humble-gz-ros2-control \
   ros-humble-ros2-control \
   ros-humble-ros2-controllers \
   ros-humble-position-controllers \
@@ -137,7 +137,7 @@ The model is spawned with `base_footprint` at `z=0`. The fixed joint places `bas
 ```bash
 ros2 run tf2_ros tf2_echo base_footprint laser_link
 ros2 topic echo /scan --once
-ros2 topic echo /imu/data --once
+ros2 topic echo /imu --once
 ros2 topic list | grep camera
 ```
 
@@ -206,7 +206,7 @@ ros2 launch aiot_autocar_prime_sim display.launch.py
 2. The LiDAR Z is 150 mm above `base_link` (218 mm above ground). This is an estimated simulation mount height; measure the physical unit before using real-robot extrinsics.
 3. The 6 kg total is enforced by the current link mass allocation; the fixed components are lumped into `base_link`, so the centre of mass is only approximate.
 4. Wheel inertia is a solid-cylinder equivalent; actual tyre/rim/spoke inertia will differ.
-5. Run the package on the target ROS 2 Humble/Gazebo Classic machine and inspect contact, controller loading, `/scan`, `/imu/data` and camera topics before relying on it. Syntax checks do not replace a Gazebo runtime test.
+5. Run the package on the target ROS 2 Humble/Gazebo Fortress machine and inspect contact, controller loading, `/scan`, `/imu` and camera topics before relying on it. Syntax checks do not replace a Gazebo runtime test.
 
 
 ## LiDAR-to-camera clearance correction (v0.3.0)
