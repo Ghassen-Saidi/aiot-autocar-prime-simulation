@@ -9,9 +9,18 @@ trap 'rm -rf "$TMP"' EXIT
 pass(){ echo "[PASS] $*"; PASS=$((PASS+1)); }
 warn(){ echo "[WARN] $*"; WARN=$((WARN+1)); }
 fail(){ echo "[FAIL] $*" >&2; FAIL=$((FAIL+1)); }
+# ROS-generated setup scripts may reference unset variables. Source them with nounset disabled.
+source_setup_safely(){
+ local setup_file="$1"
+ set +u
+ source "$setup_file"
+ local status=$?
+ set -u
+ return "$status"
+}
 ROS_SETUP="${ROS_SETUP:-/opt/ros/humble/setup.bash}"
-if [[ -r "$ROS_SETUP" ]]; then source "$ROS_SETUP"; else fail "Missing ROS setup: $ROS_SETUP"; fi
-if [[ -r "$ROOT/install/setup.bash" ]]; then source "$ROOT/install/setup.bash"; else warn "Workspace overlay is not built; run colcon build."; fi
+if [[ -r "$ROS_SETUP" ]]; then source_setup_safely "$ROS_SETUP"; else fail "Missing ROS setup: $ROS_SETUP"; fi
+if [[ -r "$ROOT/install/setup.bash" ]]; then source_setup_safely "$ROOT/install/setup.bash"; else warn "Workspace overlay is not built; run colcon build."; fi
 if [[ "${ROS_DISTRO:-}" == humble ]]; then pass "ROS 2 Humble sourced"; else fail "Expected ROS_DISTRO=humble, found ${ROS_DISTRO:-unset}"; fi
 
 case "$PROFILE" in
