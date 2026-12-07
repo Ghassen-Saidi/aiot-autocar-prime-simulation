@@ -20,7 +20,13 @@ source_setup_safely(){
 }
 ROS_SETUP="${ROS_SETUP:-/opt/ros/humble/setup.bash}"
 if [[ -r "$ROS_SETUP" ]]; then source_setup_safely "$ROS_SETUP"; else fail "Missing ROS setup: $ROS_SETUP"; fi
-if [[ -r "$ROOT/install/setup.bash" ]]; then source_setup_safely "$ROOT/install/setup.bash"; else warn "Workspace overlay is not built; run colcon build."; fi
+OVERLAY_BUILT=0
+if [[ -r "$ROOT/install/setup.bash" ]]; then
+ source_setup_safely "$ROOT/install/setup.bash"
+ OVERLAY_BUILT=1
+else
+ warn "Workspace overlay is not built; Xacro package lookups will be checked after colcon build."
+fi
 if [[ "${ROS_DISTRO:-}" == humble ]]; then pass "ROS 2 Humble sourced"; else fail "Expected ROS_DISTRO=humble, found ${ROS_DISTRO:-unset}"; fi
 
 case "$PROFILE" in
@@ -76,22 +82,38 @@ if [[ "$sim" != classic ]]; then
 fi
 
 models=("$ROOT/src/aiot_autocar_prime_sim/urdf/aiot_autocar_prime.urdf.xacro" "$ROOT/src/aiot_autocar_prime_sim_v3_map/urdf/aiot_autocar_prime.urdf.xacro" "$ROOT/src/aiot_autocar_prime_sim_v3_nav/urdf/aiot_autocar_prime.urdf.xacro")
-for model in "${models[@]}"; do
- out="$TMP/$(basename "$(dirname "$(dirname "$model")")").urdf"; args=()
- if grep -q 'xacro:arg name="enable_camera"' "$model"; then args+=(enable_camera:=false enable_imu:=false); fi
- if xacro "$model" "${args[@]}" >"$out" 2>"$TMP/xacro.err"; then
-  pass "Xacro expands: ${model#"$ROOT"/}"
-  if command -v check_urdf >/dev/null 2>&1; then
-   if check_urdf "$out" >/dev/null 2>&1; then pass "URDF tree valid: $(basename "$model")"; else fail "check_urdf rejected $model"; fi
-  else warn "check_urdf not installed; Xacro expansion only was checked"; fi
- else fail "Xacro failed: $model"; sed -n '1,25p' "$TMP/xacro.err" >&2; fi
-done
+if [[ "$OVERLAY_BUILT" == 1 ]]; then
+ for model in "${models[@]}"; do
+  out="$TMP/$(basename "$(dirname "$(dirname "$model")")").urdf"; args=()
+  if grep -q 'xacro:arg name="enable_camera"' "$model"; then args+=(enable_camera:=false enable_imu:=false); fi
+  if xacro "$model" "${args[@]}" >"$out" 2>"$TMP/xacro.err"; then
+   pass "Xacro expands: ${model#"$ROOT"/}"
+   if command -v check_urdf >/dev/null 2>&1; then
+    if check_urdf "$out" >/dev/null 2>&1; then pass "URDF tree valid: $(basename "$model")"; else fail "check_urdf rejected $model"; fi
+   else warn "check_urdf not installed; Xacro expansion only was checked"; fi
+  else fail "Xacro failed: $model"; sed -n '1,25p' "$TMP/xacro.err" >&2; fi
+ done
+else
+ warn "Skipped Xacro expansion: build and source this workspace, then rerun preflight."
+fi
 
 worlds=("$ROOT/src/aiot_autocar_prime_sim/worlds/empty.world" "$ROOT/src/aiot_autocar_prime_sim_v3_map/worlds/empty.world" "$ROOT/src/aiot_autocar_prime_sim_v3_nav/worlds/empty.world" "$ROOT/src/aiot_autocar_prime_sim_v3_nav/worlds/prime_mapping_maze.world")
 for world in "${worlds[@]}"; do
- if [[ "$sim" == fortress ]]; then sdf_cmd=ign; elif [[ "$sim" == harmonic ]]; then sdf_cmd=gz; else sdf_cmd=""; fi
- if [[ -n "$sdf_cmd" ]]; then
-  if "$sdf_cmd" sdf -k "$world" >/dev/null 2>"$TMP/sdf.err"; then pass "SDF validates: ${world#"$ROOT"/}"; else fail "SDF validation failed: $world"; sed -n '1,15p' "$TMP/sdf.err" >&2; fi
+ if [[ "$sim" == fortress || "$sim" == harmonic ]]; then
+  sdf_cmd=ign
+  [[ "$sim" == harmonic ]] && sdf_cmd=gz
+  if "$sdf_cmd" sdf -k "$world" >/dev/null 2>"$TMP/sdf.err"; then
+   pass "SDF validates: ${world#"$ROOT"/}"
+  elif grep -q 'Tried to use callback in sdf::findFile(), but the callback is empty' "$TMP/sdf.err" && python3 - "$world" <<'PY'
+import sys, xml.etree.ElementTree as ET
+ET.parse(sys.argv[1])
+PY
+  then
+   warn "SDF XML parses: ${world#"$ROOT"/}; standalone $sdf_cmd sdf cannot resolve model:// includes without Gazebo runtime resource callback. URI resolution is deferred to simulator launch test."
+  else
+   fail "SDF validation failed: $world"
+   sed -n '1,15p' "$TMP/sdf.err" >&2
+  fi
  else
   if python3 - "$world" <<'PY'
 import sys, xml.etree.ElementTree as ET
