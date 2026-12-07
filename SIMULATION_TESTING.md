@@ -33,16 +33,16 @@ For Fortress, the detector should show Ignition Gazebo major version 6 and the \
 sudo apt update
 sudo apt install ros-humble-ros-gz ros-humble-gz-ros2-control
 source /opt/ros/humble/setup.bash
-./scripts/simulation_diagnostics/test_fortress_humble.sh preflight
-./scripts/simulation_diagnostics/test_fortress_humble.sh monitor nav
-./scripts/simulation_diagnostics/test_fortress_humble.sh monitor mapping
+bash scripts/simulation_diagnostics/test_fortress_humble.sh preflight
+bash scripts/simulation_diagnostics/test_fortress_humble.sh monitor nav
+bash scripts/simulation_diagnostics/test_fortress_humble.sh monitor mapping
 ```
 
 Full navigation or mapping session (preflight, build, launch, live monitoring):
 
 ```bash
-./scripts/simulation_diagnostics/test_fortress_humble.sh session nav map:=/absolute/path/to/maps/prime_map.yaml
-./scripts/simulation_diagnostics/test_fortress_humble.sh session mapping
+bash scripts/simulation_diagnostics/test_fortress_humble.sh session nav map:=/absolute/path/to/maps/prime_map.yaml
+bash scripts/simulation_diagnostics/test_fortress_humble.sh session mapping
 ```
 
 ## Harmonic install notes
