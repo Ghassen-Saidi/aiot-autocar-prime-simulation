@@ -1,4 +1,4 @@
-"""Start Gazebo Classic, the AIoT AutoCar Prime, and Nav2 navigation."""
+"""Start Gazebo Fortress, the AIoT AutoCar Prime, and Nav2 navigation."""
 
 import os
 
@@ -53,7 +53,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'world',
             default_value=os.path.join(pkg_share, 'worlds', 'prime_mapping_maze.world'),
-            description='Gazebo Classic world file (must match the world used to create the map).',
+            description='Gazebo Fortress world file (must match the world used to create the map).',
         ),
         DeclareLaunchArgument(
             'gui', default_value='true',
