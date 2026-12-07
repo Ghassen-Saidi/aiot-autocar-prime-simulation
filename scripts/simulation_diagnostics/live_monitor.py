@@ -43,7 +43,8 @@ class Monitor(Node):
   self.counts={"clock":0,"scan":0,"tf":0,"joint_states":0,"odometry":0,"commands":0}
   self.clock_regressions=0; self.scan_regressions=0; self.future_scans=0
   self.tf_status="waiting for first /scan"; self.checked_scan=None; self.params={}; self.param_check=0.0
-  self.buffer=Buffer(cache_time=Duration(seconds=30.0))
+  self.service_probe="not yet checked"; self.service_probe_wall=0.0
+  self.buffer=Buffer(cache_time=Duration(seconds=30.0), node=self)
   self.listener=TransformListener(self.buffer,self,spin_thread=False)
   self.dir=Path(a.report_dir).expanduser().resolve(); self.dir.mkdir(parents=True,exist_ok=True)
   self.log=(self.dir/"live_diagnostics.jsonl").open("a",encoding="utf-8")
@@ -102,6 +103,40 @@ class Monitor(Node):
     elif r.returncode==0 and "Boolean value is: False" in s: self.params[n]="false"
     elif r.returncode!=0: self.params[n]="unavailable"
    except subprocess.TimeoutExpired: self.params[n]="query-timeout"
+ def probe_controller_manager(self):
+  now=time.monotonic()
+  if self.mode!="nav" or now-self.service_probe_wall<25.0: return
+  self.service_probe_wall=now
+  try:
+   result=subprocess.run(
+    ["ros2","service","call","/controller_manager/list_controllers",
+     "controller_manager_msgs/srv/ListControllers","{}"],
+    capture_output=True,text=True,timeout=4.0)
+   output=(result.stdout+" "+result.stderr).replace("\\n"," ")
+   if result.returncode!=0 or "response:" not in output:
+    self.service_probe="FAIL: list_controllers did not return a service response: "+output[-180:]
+    self.event("ERROR","controller-manager service probe failed",output=output[-400:])
+    return
+   def is_active(name):
+    marker="name: "+name
+    pos=output.find(marker)
+    if pos<0: return False
+    section=output[pos:pos+220]
+    return "state: active" in section
+   ackermann=is_active("ackermann_steering_controller")
+   joints=is_active("joint_state_broadcaster")
+   if ackermann and joints:
+    self.service_probe="PASS: list_controllers responded; Ackermann and joint-state controllers are active"
+   else:
+    self.service_probe="FAIL: list_controllers responded but expected controllers are not both active (ackermann="+str(ackermann)+", joint_state="+str(joints)+")"
+    self.event("ERROR","expected controllers not active",ackermann_active=ackermann,joint_state_active=joints,output=output[-500:])
+  except subprocess.TimeoutExpired:
+   self.service_probe="FAIL: controller-manager list_controllers call timed out"
+   self.event("ERROR","controller-manager service call timed out")
+  except Exception as exc:
+   self.service_probe="FAIL: service probe exception: "+str(exc)[:180]
+   self.event("ERROR","controller-manager service probe exception",error=str(exc))
+
  def check_tf(self):
   if self.scan_ns is None or not self.scan_frame: return "waiting for scan"
   if self.checked_scan==self.scan_ns: return self.tf_status
@@ -119,7 +154,7 @@ class Monitor(Node):
   nodes=sorted(f"{ns.rstrip('/')}/{n}".replace("//","/") for n,ns in self.get_node_names_and_namespaces())
   node_set=set(nodes); service_set={s for s,_ in self.get_service_names_and_types()}
   missing_nodes=sorted(self.nodes_required-node_set); missing_services=sorted(self.services-service_set)
-  self.query_sim_time(nodes); tf=self.check_tf(); checks=[]
+  self.query_sim_time(nodes); self.probe_controller_manager(); tf=self.check_tf(); checks=[]
   def add(level,msg): checks.append((level,msg))
   if self.last_clock is None: add("WARN" if grace else "FAIL","/clock has no messages")
   elif now-self.last_clock>self.a.stale_timeout: add("FAIL","/clock is stalled")
@@ -147,6 +182,8 @@ class Monitor(Node):
   cp,_=self.endpoints("/clock")
   if len(cp)>1: add("FAIL",f"multiple /clock publishers: {len(cp)}")
   if self.mode=="nav":
+   if self.service_probe!="not yet checked":
+    add("PASS" if self.service_probe.startswith("PASS:") else "FAIL",self.service_probe)
    rp,rs=self.endpoints("/ackermann_steering_controller/reference")
    if not rs: add("FAIL","Ackermann reference has no subscriber: wrong controller name or remapping")
    elif not rp: add("WARN","Ackermann reference subscriber exists; no command publisher yet (send a Nav2 goal)")
