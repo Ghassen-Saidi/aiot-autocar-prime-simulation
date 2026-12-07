@@ -1,0 +1,32 @@
+name: Simulation static validation
+on:
+  push:
+    branches:
+      - simulation/gazebo-classic-humble
+      - simulation/gazebo-fortress-humble
+      - simulation/gazebo-harmonic-humble
+      - simulation/gazebo-ignition
+  pull_request:
+    branches:
+      - simulation/gazebo-classic-humble
+      - simulation/gazebo-fortress-humble
+      - simulation/gazebo-harmonic-humble
+      - simulation/gazebo-ignition
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate models, worlds, launches, scripts and simulator profile
+        run: |
+          PROFILE="${GITHUB_REF_NAME##*/}"
+          case "$PROFILE" in
+            gazebo-classic-humble) PROFILE=classic-humble ;;
+            gazebo-fortress-humble|gazebo-ignition) PROFILE=fortress-humble ;;
+            gazebo-harmonic-humble) PROFILE=harmonic-humble ;;
+            *) echo "Unknown branch profile: $PROFILE"; exit 1 ;;
+          esac
+          python3 scripts/simulation_diagnostics/static_check.py --profile "$PROFILE"
