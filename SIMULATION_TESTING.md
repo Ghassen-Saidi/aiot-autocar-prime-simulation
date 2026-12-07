@@ -1,34 +1,48 @@
-# AutoCar Prime simulator branch test matrix
+# AutoCar Prime — simulator branch testing
 
 | Branch | ROS | Simulator | Purpose |
 |---|---|---|---|
-| simulation/gazebo-classic-humble | Humble | Gazebo Classic 11 | Legacy baseline |
-| simulation/gazebo-fortress-humble | Humble | Gazebo Fortress | Preferred Gazebo Sim pairing for Humble |
-| simulation/gazebo-harmonic-humble | Humble | Gazebo Harmonic | Experimental pairing; use Harmonic ROS bridge packages and build gz_ros2_control with GZ_VERSION=harmonic |
+| simulation/gazebo-classic-humble | Humble | Gazebo Classic 11 | Existing baseline |
+| simulation/gazebo-fortress-humble | Humble | Gazebo Fortress | Recommended Gazebo Sim pairing for Humble |
+| simulation/gazebo-harmonic-humble | Humble | Gazebo Harmonic | Experimental Humble pairing, with separately installed Harmonic ROS bridge and a Harmonic-built gz_ros2_control |
+| simulation/gazebo-ignition | Humble | Fortress-compatible Gazebo Sim | Alias for computers whose "Ignition Gazebo" installation is Fortress |
 
-Humble + Fortress is the recommended Gazebo pairing for Humble. Humble + Harmonic is possible but non-default and requires a distinct ROS/Gazebo package set plus a Harmonic-built control overlay. Do not mix the Harmonic packages with the default Humble/Fortress packages in one environment. Garden is not a current supported-release target and is not a primary branch.
-
-Upstream:
-- https://gazebosim.org/docs/harmonic/ros_installation/
+Humble + Fortress is the recommended combination. Humble + Harmonic is possible, but it is non-default and requires a separate ROS/Gazebo package set. The Harmonic bridge packages conflict with the default Humble/Fortress ros_gz packages. Gazebo's Humble compatibility table marks Fortress as recommended and Harmonic as possible with caution. See the official compatibility and control installation docs:
+- https://gazebosim.org/docs/fortress/ros_installation/
 - https://control.ros.org/humble/doc/gz_ros2_control/doc/index.html
-- https://github.com/gazebosim/ros_gz
+- https://gazebosim.org/docs/fortress/sensors/
+- https://gazebosim.org/docs/fortress/ros2_integration/
 
-## What is checked
+## What the test system checks
 
-Preflight checks the ROS distro, packages, simulator executable, simulator-specific control plugin, Xacro expansion for all three models, optional check_urdf validation, and colcon package discovery.
+**Preflight:** ROS distro and package dependencies; simulator executable; simulator-specific ros2_control plugin wiring; Xacro expansion for all three vehicle models; optional check_urdf validation; SDF parser validation; Python launch and Bash syntax; and profile-specific bridge/plugin names.
 
-The live monitor uses wall time so it continues running if Gazebo /clock freezes. It checks /clock publisher count and monotonicity, /scan activity and timestamps relative to /clock, exact-time odom -> scan-frame TF lookup, required ROS nodes and services, topic names and types, endpoint counts, common incompatible QoS combinations, controller odometry, Ackermann reference connectivity, and use_sim_time on key nodes.
+**Live monitor:** Uses wall-clock scheduling so it keeps reporting when simulation time freezes. It monitors /clock publisher count, clock regressions and stalls; /scan activity, timestamp regressions and future-dated scans; availability of odom -> scan-frame TF at the exact /scan header timestamp; required nodes and services; expected topic names/types; publisher/subscriber counts and common QoS incompatibilities; controller odometry and command topic connectivity; and use_sim_time on key nodes.
 
-## Usage
+## Fortress install and run
 
 ```bash
-./scripts/simulation_diagnostics/test_classic_humble.sh preflight
-./scripts/simulation_diagnostics/test_classic_humble.sh monitor
-./scripts/simulation_diagnostics/test_classic_humble.sh session map:=/absolute/path/to/prime_map.yaml
+sudo apt update
+sudo apt install ros-humble-ros-gz ros-humble-gz-ros2-control
+source /opt/ros/humble/setup.bash
+./scripts/simulation_diagnostics/test_fortress_humble.sh preflight
+./scripts/simulation_diagnostics/test_fortress_humble.sh monitor nav
+./scripts/simulation_diagnostics/test_fortress_humble.sh monitor mapping
 ```
 
-On the matching branches use test_fortress_humble.sh or test_harmonic_humble.sh. The session action performs preflight, builds the workspace, starts the full navigation launch and monitors it concurrently. Ctrl+C stops the session. Use AUTOCAR_SKIP_BUILD=1 to skip building or AUTOCAR_DIAG_DIR=/path/to/report to select a report folder.
+Full navigation or mapping session (preflight, build, launch, live monitoring):
 
-Each run records launch.log, monitor.log, live_diagnostics.txt and live_diagnostics.jsonl under logs/sim_diagnostics.
+```bash
+./scripts/simulation_diagnostics/test_fortress_humble.sh session nav map:=/absolute/path/to/maps/prime_map.yaml
+./scripts/simulation_diagnostics/test_fortress_humble.sh session mapping
+```
 
-For a fair comparison keep the same world, map, spawn pose, Nav2 parameters and initial localization. Do not reset simulation time while Nav2 is running. A passing build or opened GUI is not a successful test: require live clock/scan, exact-stamp TF, correct use_sim_time, controller command path connectivity and a repeatable Nav2 goal.
+## Harmonic install notes
+
+Harmonic on Humble uses the separate packages `gz-harmonic`, `ros-humble-ros-gzharmonic`, and `ros-humble-ros-gzharmonic-bridge`. Build `gz_ros2_control` against Harmonic with `GZ_VERSION=harmonic`; see the official docs above and the branch helper script `build_harmonic_control_overlay.sh`. Do not mix the Harmonic packages and Fortress packages in one environment.
+
+## Interpreting results
+
+Each run writes launch.log, monitor.log, live_diagnostics.txt and machine-readable live_diagnostics.jsonl into `logs/sim_diagnostics/<profile>-<timestamp>`. Preflight is a gate before launch; live monitor is a runtime gate. A green window or successful colcon build does not count as a successful navigation test. Require live /clock and /scan, successful exact-stamp TF, correct use_sim_time, active Ackermann controller, and a repeatable Nav2 goal.
+
+The GitHub Actions workflow checks source syntax and static plugin wiring. GitHub-hosted CI does not have this robot's ROS/Gazebo runtime and therefore cannot prove sensor timing, TF behavior, physics, or Nav2 goal completion. Those checks must run on the actual Ubuntu machine.
