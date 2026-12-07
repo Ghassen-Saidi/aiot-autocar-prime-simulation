@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
-ROOT="$(cd "$HERE/../../.." && pwd -P)"
+ROOT="$(cd "$HERE/../.." && pwd -P)"
 PROFILE="harmonic-humble"
 ACTION="${1:-preflight}"
 if (($#)); then shift; fi
