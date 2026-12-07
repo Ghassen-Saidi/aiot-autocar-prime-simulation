@@ -2,6 +2,7 @@
 set -Eeuo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
 ROOT="$(cd "$HERE/../.." && pwd -P)"
+cd "$ROOT"
 PROFILE="fortress-humble"
 ACTION="${1:-preflight}"
 if (($#)); then shift; fi
