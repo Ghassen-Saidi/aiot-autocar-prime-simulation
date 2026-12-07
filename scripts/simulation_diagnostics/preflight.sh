@@ -32,11 +32,11 @@ if [[ "${ROS_DISTRO:-}" == humble ]]; then pass "ROS 2 Humble sourced"; else fai
 case "$PROFILE" in
  classic-humble)
   sim=classic
-  packages=(gazebo_ros gazebo_ros2_control controller_manager joint_state_broadcaster ros2_controllers ackermann_steering_controller slam_toolbox nav2_bringup)
+  packages=(gazebo_ros gazebo_ros2_control topic_tools controller_manager joint_state_broadcaster ros2_controllers ackermann_steering_controller slam_toolbox nav2_bringup)
   ;;
  fortress-humble)
   sim=fortress
-  packages=(ros_gz_sim ros_gz_bridge gz_ros2_control controller_manager joint_state_broadcaster ros2_controllers ackermann_steering_controller slam_toolbox nav2_bringup)
+  packages=(ros_gz_sim ros_gz_bridge gz_ros2_control topic_tools controller_manager joint_state_broadcaster ros2_controllers ackermann_steering_controller slam_toolbox nav2_bringup)
   ;;
  harmonic-humble)
   sim=harmonic
