@@ -36,12 +36,12 @@ def generate_launch_description():
     gz_launch = os.path.join(gz_share, 'launch', 'gz_sim.launch.py')
     gazebo_gui = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(gz_launch),
-        launch_arguments={'gz_args': ['-r -v 3 ', world]}.items(),
+        launch_arguments={'gz_args': ['-r --force-version 6 -v 3 ', world]}.items(),
         condition=IfCondition(gui),
     )
     gazebo_headless = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(gz_launch),
-        launch_arguments={'gz_args': ['-r -v 3 -s ', world]}.items(),
+        launch_arguments={'gz_args': ['-r -s --force-version 6 -v 3 ', world]}.items(),
         condition=UnlessCondition(gui),
     )
 
