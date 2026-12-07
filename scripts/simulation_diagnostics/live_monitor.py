@@ -15,7 +15,7 @@ from geometry_msgs.msg import Twist, TwistStamped
 from tf2_msgs.msg import TFMessage
 from tf2_ros import Buffer, TransformListener, LookupException, ConnectivityException, ExtrapolationException
 
-NAV_NODES={"/robot_state_publisher","/controller_manager","/amcl","/map_server","/controller_server","/planner_server","/bt_navigator"}
+NAV_NODES={"/robot_state_publisher","/controller_manager","/amcl","/map_server","/controller_server","/planner_server","/bt_navigator","/behavior_server","/smoother_server","/waypoint_follower","/velocity_smoother","/lifecycle_manager_navigation","/nav2_cmd_vel_to_ackermann_relay"}
 MAP_NODES={"/robot_state_publisher","/controller_manager","/slam_toolbox"}
 TOPICS={
  "/clock":"rosgraph_msgs/msg/Clock","/scan":"sensor_msgs/msg/LaserScan",
@@ -26,7 +26,7 @@ TOPICS={
 }
 NAV_TOPICS={"/map":"nav_msgs/msg/OccupancyGrid","/cmd_vel":"geometry_msgs/msg/Twist",
  "/ackermann_steering_controller/reference":"geometry_msgs/msg/TwistStamped"}
-SERVICES={"/controller_manager/list_controllers","/navigate_to_pose/_action/send_goal"}
+SERVICES={"/controller_manager/list_controllers"}
 
 def stamp_ns(s): return int(s.sec)*1000000000+int(s.nanosec)
 
@@ -42,8 +42,10 @@ class Monitor(Node):
   self.last_clock=None; self.last_scan=None; self.last_tf=None; self.last_joint=None; self.last_odom=None; self.last_cmd=None
   self.counts={"clock":0,"scan":0,"tf":0,"joint_states":0,"odometry":0,"commands":0}
   self.clock_regressions=0; self.scan_regressions=0; self.future_scans=0
-  self.tf_status="waiting for first /scan"; self.checked_scan=None; self.params={}; self.param_check=0.0
+  self.tf_status="waiting for first /scan"; self.checked_scan=None; self.map_tf_status="waiting for first /scan"; self.checked_map_scan=None
+  self.params={}; self.param_check=0.0
   self.service_probe="not yet checked"; self.service_probe_wall=0.0
+  self.action_probe="not yet checked"; self.action_probe_wall=0.0
   self.buffer=Buffer(cache_time=Duration(seconds=30.0), node=self)
   self.listener=TransformListener(self.buffer,self,spin_thread=False)
   self.dir=Path(a.report_dir).expanduser().resolve(); self.dir.mkdir(parents=True,exist_ok=True)
@@ -105,7 +107,7 @@ class Monitor(Node):
    except subprocess.TimeoutExpired: self.params[n]="query-timeout"
  def probe_controller_manager(self):
   now=time.monotonic()
-  if self.mode!="nav" or now-self.service_probe_wall<25.0: return
+  if self.mode!="nav" or now-self.started<self.a.startup_grace or now-self.service_probe_wall<25.0: return
   self.service_probe_wall=now
   try:
    result=subprocess.run(
@@ -149,12 +151,43 @@ class Monitor(Node):
    self.tf_status=f"FAIL: {type(e).__name__}: {str(e)[:160]}"
    self.event("ERROR","exact scan-stamp TF lookup failed",target=self.a.odom_frame,source=self.scan_frame,stamp_ns=self.scan_ns,error=self.tf_status)
   return self.tf_status
+ def check_map_tf(self):
+  if self.scan_ns is None or not self.scan_frame: return "waiting for first scan"
+  if self.checked_map_scan==self.scan_ns: return self.map_tf_status
+  self.checked_map_scan=self.scan_ns
+  try:
+   self.buffer.lookup_transform("map",self.scan_frame,
+      Time(nanoseconds=self.scan_ns,clock_type=ClockType.ROS_TIME),
+      timeout=Duration(seconds=0.01))
+   self.map_tf_status="PASS: map -> scan frame at exact /scan stamp"
+  except (LookupException,ConnectivityException,ExtrapolationException) as e:
+   self.map_tf_status=f"FAIL: {type(e).__name__}: {str(e)[:160]}"
+   self.event("ERROR","exact scan-stamp map TF lookup failed",target="map",source=self.scan_frame,
+              stamp_ns=self.scan_ns,error=self.map_tf_status)
+  return self.map_tf_status
+
+ def probe_nav_action(self):
+  now=time.monotonic()
+  if self.mode!="nav" or now-self.started<self.a.startup_grace or now-self.action_probe_wall<15.0: return
+  self.action_probe_wall=now
+  try:
+   result=subprocess.run(["ros2","action","list"],capture_output=True,text=True,timeout=3.0)
+   actions={line.strip() for line in result.stdout.splitlines()}
+   if result.returncode==0 and "/navigate_to_pose" in actions:
+    self.action_probe="PASS: /navigate_to_pose action server discovered"
+   else:
+    self.action_probe="FAIL: /navigate_to_pose action server missing; actions="+", ".join(sorted(actions))
+    self.event("ERROR","Nav2 NavigateToPose action server missing",actions=sorted(actions))
+  except subprocess.TimeoutExpired:
+   self.action_probe="FAIL: ros2 action list timed out"
+   self.event("ERROR","Nav2 action discovery timed out")
+
  def report(self):
   now=time.monotonic(); uptime=now-self.started; grace=uptime<self.a.startup_grace
   nodes=sorted(f"{ns.rstrip('/')}/{n}".replace("//","/") for n,ns in self.get_node_names_and_namespaces())
   node_set=set(nodes); service_set={s for s,_ in self.get_service_names_and_types()}
   missing_nodes=sorted(self.nodes_required-node_set); missing_services=sorted(self.services-service_set)
-  self.query_sim_time(nodes); self.probe_controller_manager(); tf=self.check_tf(); checks=[]
+  self.query_sim_time(nodes); self.probe_controller_manager(); self.probe_nav_action(); tf=self.check_tf(); map_tf=self.check_map_tf(); checks=[]
   def add(level,msg): checks.append((level,msg))
   if self.last_clock is None: add("WARN" if grace else "FAIL","/clock has no messages")
   elif now-self.last_clock>self.a.stale_timeout: add("FAIL","/clock is stalled")
@@ -165,7 +198,9 @@ class Monitor(Node):
   if self.clock_regressions: add("FAIL",f"/clock went backwards {self.clock_regressions} times")
   if self.scan_regressions: add("FAIL",f"/scan stamps regressed {self.scan_regressions} times")
   if self.future_scans: add("FAIL",f"{self.future_scans} future-dated scans")
-  if self.scan_ns is not None: add("PASS" if tf.startswith("PASS") else ("WARN" if grace else "FAIL"),tf)
+  if self.scan_ns is not None:
+   add("PASS" if tf.startswith("PASS") else ("WARN" if grace else "FAIL"),tf)
+   add("PASS" if map_tf.startswith("PASS") else ("WARN" if grace else "FAIL"),map_tf)
   add("WARN" if missing_nodes and grace else ("FAIL" if missing_nodes else "PASS"),
       "Missing nodes: "+", ".join(missing_nodes) if missing_nodes else "required nodes discovered")
   add("WARN" if missing_services and grace else ("FAIL" if missing_services else "PASS"),
@@ -182,6 +217,8 @@ class Monitor(Node):
   cp,_=self.endpoints("/clock")
   if len(cp)>1: add("FAIL",f"multiple /clock publishers: {len(cp)}")
   if self.mode=="nav":
+   if self.action_probe!="not yet checked":
+    add("PASS" if self.action_probe.startswith("PASS:") else ("WARN" if grace else "FAIL"),self.action_probe)
    if self.service_probe!="not yet checked":
     add("PASS" if self.service_probe.startswith("PASS:") else "FAIL",self.service_probe)
    rp,rs=self.endpoints("/ackermann_steering_controller/reference")
@@ -197,7 +234,7 @@ class Monitor(Node):
   for x in rows: lines.append(f"[TOPIC] {x['topic']} type={x['types'] or 'MISSING'} pub={x['publishers']} sub={x['subscribers']} qos={x['qos'] or 'ok/unknown'}")
   output=f"\n=== AutoCar live monitor {self.mode} uptime={uptime:.1f}s clock={self.clock_ns} ===\n"+"\n".join(lines)+f"\nTOTAL {totals}\n"
   print(output,flush=True); self.out.write(output); self.out.flush()
-  self.log.write(json.dumps({"wall_time":time.time(),"totals":totals,"checks":checks,"topics":rows,"missing_nodes":missing_nodes,"missing_services":missing_services,"use_sim_time":self.params})+"\n"); self.log.flush()
+  self.log.write(json.dumps({"wall_time":time.time(),"totals":totals,"checks":checks,"topics":rows,"missing_nodes":missing_nodes,"missing_services":missing_services,"use_sim_time":self.params,"service_probe":self.service_probe,"action_probe":self.action_probe,"odom_scan_tf":self.tf_status,"map_scan_tf":self.map_tf_status})+"\n"); self.log.flush()
  def close(self): self.log.close(); self.out.close()
 
 def main():
