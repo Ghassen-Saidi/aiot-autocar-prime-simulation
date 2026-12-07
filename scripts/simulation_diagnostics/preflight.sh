@@ -42,7 +42,11 @@ case "$sim" in
   grep -R -q 'libgazebo_ros2_control.so' "$ROOT/src/aiot_autocar_prime_sim" "$ROOT/src/aiot_autocar_prime_sim_v3_map" "$ROOT/src/aiot_autocar_prime_sim_v3_nav" && pass "Classic ros2_control plugin referenced" || fail "Classic ros2_control plugin missing"
   ;;
  fortress)
-  if command -v ign >/dev/null 2>&1; then ign gazebo --versions 2>&1 | head -n5; pass "Ignition/Gazebo Fortress CLI"; else fail "ign executable missing; Fortress normally exposes 'ign gazebo'"; fi
+  if command -v ign >/dev/null 2>&1; then
+   fort_ver="$(ign gazebo --versions 2>&1 || true)"
+   echo "$fort_ver" | head -n5
+   if grep -Eq '(^|[^0-9])6\\.[0-9]+' <<<"$fort_ver"; then pass "Ignition Gazebo Fortress 6 detected"; else fail "Expected Fortress major 6; detected version: $fort_ver"; fi
+  else fail "ign executable missing; Fortress normally exposes 'ign gazebo'"; fi
   grep -R -q 'gz_ros2_control/GazeboSimSystem' "$ROOT/src/aiot_autocar_prime_sim_v3_nav/urdf" && pass "Gazebo Sim hardware interface referenced" || fail "Gazebo Sim hardware interface missing"
   ;;
  harmonic)
