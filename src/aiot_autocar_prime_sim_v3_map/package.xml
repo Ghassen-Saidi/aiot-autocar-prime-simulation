@@ -2,7 +2,7 @@
 <package format="3">
   <name>aiot_autocar_prime_sim_v3_map</name>
   <version>0.4.0</version>
-  <description>AIoT AutoCar Prime ROS 2 Humble / Gazebo Fortress simulation package with online 2D SLAM Toolbox mapping.</description>
+  <description>AIoT AutoCar Prime ROS 2 Humble / Gazebo Harmonic simulation package with online 2D SLAM Toolbox mapping.</description>
   <maintainer email="maintainer@example.com">AIoT AutoCar Prime simulation contributors</maintainer>
   <license>Apache-2.0</license>
 
