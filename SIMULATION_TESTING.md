@@ -35,10 +35,10 @@ source ~/gz_ros2_control_harmonic_ws/install/setup.bash
 ## Test
 
 ```bash
-./scripts/simulation_diagnostics/test_harmonic_humble.sh preflight
-./scripts/simulation_diagnostics/test_harmonic_humble.sh monitor nav
-./scripts/simulation_diagnostics/test_harmonic_humble.sh monitor mapping
-./scripts/simulation_diagnostics/test_harmonic_humble.sh session nav map:=/absolute/path/to/maps/prime_map.yaml
+bash scripts/simulation_diagnostics/test_harmonic_humble.sh preflight
+bash scripts/simulation_diagnostics/test_harmonic_humble.sh monitor nav
+bash scripts/simulation_diagnostics/test_harmonic_humble.sh monitor mapping
+bash scripts/simulation_diagnostics/test_harmonic_humble.sh session nav map:=/absolute/path/to/maps/prime_map.yaml
 ```
 
 The session action performs preflight, static checks, build, launch and live monitoring. Use `session mapping` to test SLAM Toolbox. Reports are saved under `logs/sim_diagnostics`.
