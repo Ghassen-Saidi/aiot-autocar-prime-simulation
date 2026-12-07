@@ -32,8 +32,8 @@ sudo apt install -y \
   ros-humble-robot-state-publisher \
   ros-humble-joint-state-publisher-gui \
   ros-humble-rviz2 \
-  ros-humble-ros-gz \
-  ros-humble-gz-ros2-control \
+  ros-humble-ros-gzharmonic \
+  ros-humble-ros-gzharmonic-bridge \
   ros-humble-ros2-control \
   ros-humble-ros2-controllers \
   ros-humble-position-controllers \
