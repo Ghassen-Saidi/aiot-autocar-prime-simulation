@@ -6,9 +6,18 @@ cd "$ROOT"
 PROFILE="fortress-humble"
 ACTION="${1:-preflight}"
 if (($#)); then shift; fi
+# ROS-generated setup scripts may reference unset variables. Source them with nounset disabled.
+source_setup_safely(){
+ local setup_file="$1"
+ set +u
+ source "$setup_file"
+ local status=$?
+ set -u
+ return "$status"
+}
 ROS_SETUP="${ROS_SETUP:-/opt/ros/humble/setup.bash}"
-if [[ -r "$ROS_SETUP" ]]; then source "$ROS_SETUP"; else echo "Missing ROS setup: $ROS_SETUP" >&2; exit 1; fi
-if [[ -r "$ROOT/install/setup.bash" ]]; then source "$ROOT/install/setup.bash"; fi
+if [[ -r "$ROS_SETUP" ]]; then source_setup_safely "$ROS_SETUP"; else echo "Missing ROS setup: $ROS_SETUP" >&2; exit 1; fi
+if [[ -r "$ROOT/install/setup.bash" ]]; then source_setup_safely "$ROOT/install/setup.bash"; fi
 STAMP="$(date +%Y%m%d_%H%M%S)"
 export AUTOCAR_DIAG_DIR="${AUTOCAR_DIAG_DIR:-$ROOT/logs/sim_diagnostics/$PROFILE-$STAMP}"
 mkdir -p "$AUTOCAR_DIAG_DIR"
@@ -23,7 +32,7 @@ case "$ACTION" in
   if (($#)); then shift; fi
   "$HERE/preflight.sh" "$PROFILE"
   python3 "$HERE/static_check.py" --profile "$PROFILE"
-  if [[ "${AUTOCAR_SKIP_BUILD:-0}" != 1 ]]; then colcon build --symlink-install; source "$ROOT/install/setup.bash"; fi
+  if [[ "${AUTOCAR_SKIP_BUILD:-0}" != 1 ]]; then colcon build --symlink-install; source_setup_safely "$ROOT/install/setup.bash"; fi
   python3 "$HERE/live_monitor.py" --mode "$MODE" --report-dir "$AUTOCAR_DIAG_DIR" >"$AUTOCAR_DIAG_DIR/monitor.log" 2>&1 &
   MPID=$!
   cleanup(){ kill -INT "$MPID" 2>/dev/null || true; wait "$MPID" 2>/dev/null || true; }
