@@ -17,9 +17,17 @@ Humble + Fortress is the recommended combination. Humble + Harmonic is possible,
 
 **Preflight:** ROS distro and package dependencies; simulator executable; simulator-specific ros2_control plugin wiring; Xacro expansion for all three vehicle models; optional check_urdf validation; SDF parser validation; Python launch and Bash syntax; and profile-specific bridge/plugin names.
 
-**Live monitor:** Uses wall-clock scheduling so it keeps reporting when simulation time freezes. It monitors /clock publisher count, clock regressions and stalls; /scan activity, timestamp regressions and future-dated scans; availability of odom -> scan-frame TF at the exact /scan header timestamp; required nodes and services; expected topic names/types; publisher/subscriber counts and common QoS incompatibilities; controller odometry and command topic connectivity; and use_sim_time on key nodes.
+**Live monitor:** Uses wall-clock scheduling so it keeps reporting when simulation time freezes. It monitors /clock publisher count, clock regressions and stalls; /scan activity, timestamp regressions and future-dated scans; availability of odom -> scan-frame TF at the exact /scan header timestamp; required nodes and services; expected topic names/types; publisher/subscriber counts and common QoS incompatibilities; controller odometry and command topic connectivity; use_sim_time on key nodes; and an actual read-only \`/controller_manager/list_controllers\` service call that verifies the Ackermann and joint-state controllers are active.
 
 ## Fortress install and run
+
+Identify the installed simulator before choosing this branch:
+
+\`\`\`bash
+bash scripts/simulation_diagnostics/detect_simulator.sh
+\`\`\`
+
+For Fortress, the detector should show Ignition Gazebo major version 6 and the \`ign gazebo\` executable.
 
 ```bash
 sudo apt update
