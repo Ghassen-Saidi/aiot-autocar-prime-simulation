@@ -1,26 +1,24 @@
+"""Gazebo Harmonic bringup for aiot_autocar_prime_sim_v3_nav (ROS 2 Humble)."""
 import os
-
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
+from launch.conditions import IfCondition, UnlessCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration, FindExecutable
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
-
 def generate_launch_description():
     pkg_share = get_package_share_directory('aiot_autocar_prime_sim_v3_nav')
-    gazebo_ros_share = get_package_share_directory('gazebo_ros')
-
+    gz_share = get_package_share_directory('ros_gz_sim')
     model_file = os.path.join(pkg_share, 'urdf', 'aiot_autocar_prime.urdf.xacro')
-    default_world = os.path.join(pkg_share, 'worlds', 'empty.world')
-
+    default_world = os.path.join(pkg_share, 'worlds', 'prime_mapping_maze.world')
     world = LaunchConfiguration('world')
     gui = LaunchConfiguration('gui')
+    use_sim_time = LaunchConfiguration('use_sim_time')
     enable_camera = LaunchConfiguration('enable_camera')
     enable_imu = LaunchConfiguration('enable_imu')
-    use_sim_time = LaunchConfiguration('use_sim_time')
     spawn_x = LaunchConfiguration('spawn_x')
     spawn_y = LaunchConfiguration('spawn_y')
     spawn_z = LaunchConfiguration('spawn_z')
@@ -35,11 +33,16 @@ def generate_launch_description():
         value_type=str,
     )
 
-    gazebo = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(gazebo_ros_share, 'launch', 'gazebo.launch.py')
-        ),
-        launch_arguments={'world': world, 'gui': gui}.items(),
+    gz_launch = os.path.join(gz_share, 'launch', 'gz_sim.launch.py')
+    gazebo_gui = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(gz_launch),
+        launch_arguments={'gz_args': ['-r -v 3 ', world]}.items(),
+        condition=IfCondition(gui),
+    )
+    gazebo_headless = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(gz_launch),
+        launch_arguments={'gz_args': ['-r -v 3 -s ', world]}.items(),
+        condition=UnlessCondition(gui),
     )
 
     robot_state_publisher = Node(
@@ -47,41 +50,43 @@ def generate_launch_description():
         executable='robot_state_publisher',
         name='robot_state_publisher',
         output='screen',
-        parameters=[{
-            'robot_description': robot_description,
-            'use_sim_time': use_sim_time,
-        }],
+        parameters=[{'robot_description': robot_description, 'use_sim_time': use_sim_time}],
     )
 
-    # ros2_controllers' Ackermann steering controller publishes its odometry
-    # transform on a private topic. Forward that TFMessage to the global /tf
-    # topic so tf2 and SLAM Toolbox can consume odom -> base_footprint.
+    # Fortress transports use gz.msgs.*. Keep /clock one-way from Gazebo
+    # into ROS so every consumer receives the same simulation time source.
+    bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        name='ros_gz_bridge',
+        arguments=[
+            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+            '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
+            '/camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
+            '/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
+            '/imu@sensor_msgs/msg/Imu[gz.msgs.IMU',
+        ],
+        output='screen',
+    )
+
+    spawn_robot = Node(
+        package='ros_gz_sim',
+        executable='create',
+        arguments=[
+            '-topic', 'robot_description',
+            '-name', 'aiot_autocar_prime',
+            '-x', spawn_x, '-y', spawn_y, '-z', spawn_z, '-Y', spawn_yaw,
+        ],
+        output='screen',
+    )
+
     ackermann_tf_relay = Node(
         package='topic_tools',
         executable='relay',
         name='ackermann_tf_relay',
-        arguments=[
-            '/ackermann_steering_controller/tf_odometry',
-            '/tf',
-        ],
+        arguments=['/ackermann_steering_controller/tf_odometry', '/tf'],
         output='screen',
     )
-
-    # base_footprint is the URDF root and is spawned on the ground plane.
-    spawn_robot = Node(
-        package='gazebo_ros',
-        executable='spawn_entity.py',
-        arguments=[
-            '-topic', 'robot_description',
-            '-entity', 'aiot_autocar_prime',
-            '-x', spawn_x,
-            '-y', spawn_y,
-            '-z', spawn_z,
-            '-Y', spawn_yaw,
-        ],
-        output='screen',
-    )
-
     joint_state_spawner = Node(
         package='controller_manager',
         executable='spawner',
@@ -102,29 +107,19 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
-        DeclareLaunchArgument(
-            'world', default_value=default_world,
-            description='Gazebo Classic world file',
-        ),
-        DeclareLaunchArgument(
-            'gui', default_value='true',
-            description='Start the Gazebo graphical client.',
-        ),
-        DeclareLaunchArgument(
-            'enable_camera', default_value='true',
-            description='Enable the simulated camera sensor and ROS image stream.',
-        ),
-        DeclareLaunchArgument(
-            'enable_imu', default_value='true',
-            description='Enable the simulated IMU sensor and ROS data stream.',
-        ),
+        DeclareLaunchArgument('world', default_value=default_world, description='Gazebo Harmonic maze world.'),
+        DeclareLaunchArgument('gui', default_value='true'),
         DeclareLaunchArgument('use_sim_time', default_value='true'),
-        DeclareLaunchArgument('spawn_x', default_value='0.0', description='Robot spawn X in world frame.'),
-        DeclareLaunchArgument('spawn_y', default_value='0.0', description='Robot spawn Y in world frame.'),
-        DeclareLaunchArgument('spawn_z', default_value='0.0', description='Robot spawn Z in world frame.'),
-        DeclareLaunchArgument('spawn_yaw', default_value='0.0', description='Robot initial yaw in radians.'),
-        gazebo,
+        DeclareLaunchArgument('enable_camera', default_value='false'),
+        DeclareLaunchArgument('enable_imu', default_value='false'),
+        DeclareLaunchArgument('spawn_x', default_value='2.0'),
+        DeclareLaunchArgument('spawn_y', default_value='-2.0'),
+        DeclareLaunchArgument('spawn_z', default_value='0.0'),
+        DeclareLaunchArgument('spawn_yaw', default_value='0.0'),
+        gazebo_gui,
+        gazebo_headless,
         robot_state_publisher,
+        bridge,
         ackermann_tf_relay,
         TimerAction(period=4.0, actions=[spawn_robot]),
         TimerAction(period=7.0, actions=[joint_state_spawner]),
