@@ -41,7 +41,7 @@ case "$sim" in
   if command -v gazebo >/dev/null 2>&1; then
    classic_ver="$(gazebo --version 2>&1 || true)"
    echo "$classic_ver" | head -n1
-   if grep -Eq 'version 11\\.' <<<"$classic_ver"; then pass "Gazebo Classic 11 detected"; else fail "Expected Gazebo Classic 11; detected version: $classic_ver"; fi
+   if grep -Eq 'version 11[.]' <<<"$classic_ver"; then pass "Gazebo Classic 11 detected"; else fail "Expected Gazebo Classic 11; detected version: $classic_ver"; fi
   else fail "gazebo executable missing"; fi
   grep -R -q 'libgazebo_ros2_control.so' "$ROOT/src/aiot_autocar_prime_sim" "$ROOT/src/aiot_autocar_prime_sim_v3_map" "$ROOT/src/aiot_autocar_prime_sim_v3_nav" && pass "Classic ros2_control plugin referenced" || fail "Classic ros2_control plugin missing"
   ;;
