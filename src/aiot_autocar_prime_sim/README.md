@@ -93,7 +93,7 @@ Per-link URDF materials are retained; there is no Gazebo material override on `b
 - Gazebo Harmonic (`ros_gz_sim` and `ros_gz_bridge`)
 - `gz_ros2_control`
 
-This is a Gazebo Harmonic package, not a Gazebo Harmonic/Harmonic package.
+This is the Gazebo Harmonic variant. Use the repository-root SIMULATION_TESTING.md for simulator-specific installation and test instructions.
 
 ## Install dependencies
 
@@ -104,8 +104,8 @@ sudo apt install -y \
   ros-humble-robot-state-publisher \
   ros-humble-joint-state-publisher-gui \
   ros-humble-rviz2 \
-  ros-humble-ros-gz \
-  ros-humble-gz-ros2-control \
+  ros-humble-ros-gzharmonic \
+  ros-humble-ros-gzharmonic-bridge \
   ros-humble-ros2-control \
   ros-humble-ros2-controllers \
   ros-humble-position-controllers \
