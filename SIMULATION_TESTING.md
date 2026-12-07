@@ -1,34 +1,40 @@
-# AutoCar Prime simulator branch test matrix
+# AutoCar Prime — Gazebo Harmonic with ROS 2 Humble
 
-| Branch | ROS | Simulator | Purpose |
-|---|---|---|---|
-| simulation/gazebo-classic-humble | Humble | Gazebo Classic 11 | Legacy baseline |
-| simulation/gazebo-fortress-humble | Humble | Gazebo Fortress | Preferred Gazebo Sim pairing for Humble |
-| simulation/gazebo-harmonic-humble | Humble | Gazebo Harmonic | Experimental pairing; use Harmonic ROS bridge packages and build gz_ros2_control with GZ_VERSION=harmonic |
+## Install the Harmonic integration
 
-Humble + Fortress is the recommended Gazebo pairing for Humble. Humble + Harmonic is possible but non-default and requires a distinct ROS/Gazebo package set plus a Harmonic-built control overlay. Do not mix the Harmonic packages with the default Humble/Fortress packages in one environment. Garden is not a current supported-release target and is not a primary branch.
-
-Upstream:
-- https://gazebosim.org/docs/harmonic/ros_installation/
-- https://control.ros.org/humble/doc/gz_ros2_control/doc/index.html
-- https://github.com/gazebosim/ros_gz
-
-## What is checked
-
-Preflight checks the ROS distro, packages, simulator executable, simulator-specific control plugin, Xacro expansion for all three models, optional check_urdf validation, and colcon package discovery.
-
-The live monitor uses wall time so it continues running if Gazebo /clock freezes. It checks /clock publisher count and monotonicity, /scan activity and timestamps relative to /clock, exact-time odom -> scan-frame TF lookup, required ROS nodes and services, topic names and types, endpoint counts, common incompatible QoS combinations, controller odometry, Ackermann reference connectivity, and use_sim_time on key nodes.
-
-## Usage
+This is a non-default Humble/Gazebo pairing. Use a clean ROS environment. The official instructions call for the Harmonic packages below; they conflict with the normal Humble/Fortress `ros_gz` package set:
 
 ```bash
-./scripts/simulation_diagnostics/test_classic_humble.sh preflight
-./scripts/simulation_diagnostics/test_classic_humble.sh monitor
-./scripts/simulation_diagnostics/test_classic_humble.sh session map:=/absolute/path/to/prime_map.yaml
+sudo apt-get update
+sudo apt-get install gz-harmonic ros-humble-ros-gzharmonic ros-humble-ros-gzharmonic-bridge
 ```
 
-On the matching branches use test_fortress_humble.sh or test_harmonic_humble.sh. The session action performs preflight, builds the workspace, starts the full navigation launch and monitors it concurrently. Ctrl+C stops the session. Use AUTOCAR_SKIP_BUILD=1 to skip building or AUTOCAR_DIAG_DIR=/path/to/report to select a report folder.
+Build `gz_ros2_control` for Harmonic using the helper:
 
-Each run records launch.log, monitor.log, live_diagnostics.txt and live_diagnostics.jsonl under logs/sim_diagnostics.
+```bash
+source /opt/ros/humble/setup.bash
+./scripts/simulation_diagnostics/build_harmonic_control_overlay.sh
+```
 
-For a fair comparison keep the same world, map, spawn pose, Nav2 parameters and initial localization. Do not reset simulation time while Nav2 is running. A passing build or opened GUI is not a successful test: require live clock/scan, exact-stamp TF, correct use_sim_time, controller command path connectivity and a repeatable Nav2 goal.
+In each terminal used to run this branch, source the overlay:
+
+```bash
+source /opt/ros/humble/setup.bash
+export GZ_VERSION=harmonic
+source ~/gz_ros2_control_harmonic_ws/install/setup.bash
+```
+
+## Test
+
+```bash
+./scripts/simulation_diagnostics/test_harmonic_humble.sh preflight
+./scripts/simulation_diagnostics/test_harmonic_humble.sh monitor nav
+./scripts/simulation_diagnostics/test_harmonic_humble.sh monitor mapping
+./scripts/simulation_diagnostics/test_harmonic_humble.sh session nav map:=/absolute/path/to/maps/prime_map.yaml
+```
+
+The session action performs preflight, static checks, build, launch and live monitoring. Use `session mapping` to test SLAM Toolbox. Reports are saved under `logs/sim_diagnostics`.
+
+This branch bridges Gazebo Harmonic transport types (`gz.msgs.*`), uses Gazebo Sim's `gz_ros2_control` system and sensors, and does not use Gazebo Classic plugins. Do not source the Fortress bridge overlay in this terminal.
+
+The live monitor tests /clock uniqueness and monotonicity, /scan timestamps, exact-stamp `odom -> laser_link` TF, node/service discovery, topic types and QoS, controller odometry and the Ackermann command subscriber. A green preflight is not a successful runtime test; complete the Nav2 goal test and retain the diagnostic reports.
