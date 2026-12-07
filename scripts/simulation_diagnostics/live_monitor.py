@@ -42,6 +42,7 @@ class Monitor(Node):
   self.last_clock=None; self.last_scan=None; self.last_tf=None; self.last_joint=None; self.last_odom=None; self.last_cmd=None
   self.counts={"clock":0,"scan":0,"tf":0,"joint_states":0,"odometry":0,"commands":0}
   self.clock_regressions=0; self.scan_regressions=0; self.future_scans=0
+  self.reference_stamp_ns=None; self.reference_regressions=0; self.reference_future=0; self.reference_stale=0; self.reference_frame_errors=0
   self.tf_status="waiting for first /scan"; self.checked_scan=None; self.map_tf_status="waiting for first /scan"; self.checked_map_scan=None
   self.params={}; self.param_check=0.0
   self.service_probe="not yet checked"; self.service_probe_wall=0.0
@@ -79,7 +80,25 @@ class Monitor(Node):
  def tf_cb(self,_): self.last_tf=time.monotonic(); self.counts["tf"]+=1
  def joint_cb(self,_): self.last_joint=time.monotonic(); self.counts["joint_states"]+=1
  def odom_cb(self,_): self.last_odom=time.monotonic(); self.counts["odometry"]+=1
- def cmd_cb(self,_): self.last_cmd=time.monotonic(); self.counts["commands"]+=1
+ def cmd_cb(self,msg):
+  self.last_cmd=time.monotonic(); self.counts["commands"]+=1
+  if isinstance(msg,TwistStamped):
+   value=stamp_ns(msg.header.stamp)
+   if self.reference_stamp_ns is not None and value<self.reference_stamp_ns:
+    self.reference_regressions+=1
+    self.event("ERROR","Ackermann command stamp regressed",previous=self.reference_stamp_ns,current=value)
+   self.reference_stamp_ns=value
+   if msg.header.frame_id!="base_footprint":
+    self.reference_frame_errors+=1
+    self.event("ERROR","Ackermann reference frame_id mismatch",expected="base_footprint",actual=msg.header.frame_id)
+   if self.clock_ns is not None:
+    delta=value-self.clock_ns
+    if delta>int(self.a.future_tolerance*1e9):
+     self.reference_future+=1
+     self.event("ERROR","Ackermann command is future-dated relative to /clock",reference_ns=value,clock_ns=self.clock_ns,delta_ms=delta/1e6)
+    elif -delta>500_000_000:
+     self.reference_stale+=1
+     self.event("ERROR","Ackermann command stamp exceeds controller reference_timeout",age_ms=(-delta)/1e6,timeout_ms=500)
  def endpoints(self,t):
   try: return self.get_publishers_info_by_topic(t),self.get_subscriptions_info_by_topic(t)
   except Exception: return [],[]
@@ -96,7 +115,7 @@ class Monitor(Node):
   now=time.monotonic()
   if now-self.param_check<self.a.parameter_period: return
   self.param_check=now
-  watch={"/robot_state_publisher","/controller_manager","/amcl","/map_server","/controller_server","/planner_server","/bt_navigator","/slam_toolbox","/rviz2"}
+  watch={"/robot_state_publisher","/controller_manager","/amcl","/map_server","/controller_server","/planner_server","/bt_navigator","/behavior_server","/smoother_server","/waypoint_follower","/velocity_smoother","/nav2_cmd_vel_to_ackermann_relay","/slam_toolbox","/rviz2"}
   for n in sorted(set(nodes)&watch):
    try:
     r=subprocess.run(["ros2","param","get",n,"use_sim_time"],capture_output=True,text=True,timeout=2)
@@ -198,6 +217,10 @@ class Monitor(Node):
   if self.clock_regressions: add("FAIL",f"/clock went backwards {self.clock_regressions} times")
   if self.scan_regressions: add("FAIL",f"/scan stamps regressed {self.scan_regressions} times")
   if self.future_scans: add("FAIL",f"{self.future_scans} future-dated scans")
+  if self.reference_regressions: add("FAIL",f"Ackermann command stamp regressed {self.reference_regressions} times")
+  if self.reference_future: add("FAIL",f"{self.reference_future} future-dated Ackermann commands")
+  if self.reference_stale: add("FAIL",f"{self.reference_stale} Ackermann commands exceeded the 0.5 s controller timeout")
+  if self.reference_frame_errors: add("FAIL",f"{self.reference_frame_errors} Ackermann commands used a frame other than base_footprint")
   if self.scan_ns is not None:
    add("PASS" if tf.startswith("PASS") else ("WARN" if grace else "FAIL"),tf)
    add("PASS" if map_tf.startswith("PASS") else ("WARN" if grace else "FAIL"),map_tf)
@@ -234,7 +257,7 @@ class Monitor(Node):
   for x in rows: lines.append(f"[TOPIC] {x['topic']} type={x['types'] or 'MISSING'} pub={x['publishers']} sub={x['subscribers']} qos={x['qos'] or 'ok/unknown'}")
   output=f"\n=== AutoCar live monitor {self.mode} uptime={uptime:.1f}s clock={self.clock_ns} ===\n"+"\n".join(lines)+f"\nTOTAL {totals}\n"
   print(output,flush=True); self.out.write(output); self.out.flush()
-  self.log.write(json.dumps({"wall_time":time.time(),"totals":totals,"checks":checks,"topics":rows,"missing_nodes":missing_nodes,"missing_services":missing_services,"use_sim_time":self.params,"service_probe":self.service_probe,"action_probe":self.action_probe,"odom_scan_tf":self.tf_status,"map_scan_tf":self.map_tf_status})+"\n"); self.log.flush()
+  self.log.write(json.dumps({"wall_time":time.time(),"totals":totals,"checks":checks,"topics":rows,"missing_nodes":missing_nodes,"missing_services":missing_services,"use_sim_time":self.params,"service_probe":self.service_probe,"action_probe":self.action_probe,"odom_scan_tf":self.tf_status,"map_scan_tf":self.map_tf_status,"ackermann_reference_stamp_ns":self.reference_stamp_ns,"ackermann_reference_regressions":self.reference_regressions,"ackermann_reference_future":self.reference_future,"ackermann_reference_stale":self.reference_stale})+"\n"); self.log.flush()
  def close(self): self.log.close(); self.out.close()
 
 def main():
