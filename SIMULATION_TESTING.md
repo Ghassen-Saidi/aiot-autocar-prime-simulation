@@ -22,9 +22,9 @@ The live monitor uses wall time so it continues running if Gazebo /clock freezes
 ## Usage
 
 ```bash
-./scripts/simulation_diagnostics/test_classic_humble.sh preflight
-./scripts/simulation_diagnostics/test_classic_humble.sh monitor
-./scripts/simulation_diagnostics/test_classic_humble.sh session map:=/absolute/path/to/prime_map.yaml
+bash scripts/simulation_diagnostics/test_classic_humble.sh preflight
+bash scripts/simulation_diagnostics/test_classic_humble.sh monitor
+bash scripts/simulation_diagnostics/test_classic_humble.sh session map:=/absolute/path/to/prime_map.yaml
 ```
 
 On the matching branches use test_fortress_humble.sh or test_harmonic_humble.sh. The session action performs preflight, builds the workspace, starts the full navigation launch and monitors it concurrently. Ctrl+C stops the session. Use AUTOCAR_SKIP_BUILD=1 to skip building or AUTOCAR_DIAG_DIR=/path/to/report to select a report folder.
