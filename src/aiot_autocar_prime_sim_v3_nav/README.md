@@ -388,7 +388,8 @@ Open RViz with the included configuration:
 
 ```bash
 ros2 run rviz2 rviz2 -d \
-  $(ros2 pkg prefix aiot_autocar_prime_sim_v3_nav)/share/aiot_autocar_prime_sim_v3_nav/rviz/nav2_navigation.rviz
+  $(ros2 pkg prefix aiot_autocar_prime_sim_v3_nav)/share/aiot_autocar_prime_sim_v3_nav/rviz/nav2_navigation.rviz \
+  --ros-args -p use_sim_time:=true
 ```
 
 In RViz:
