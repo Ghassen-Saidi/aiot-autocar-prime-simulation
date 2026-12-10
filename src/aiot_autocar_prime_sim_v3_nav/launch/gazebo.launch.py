@@ -1,13 +1,43 @@
 """Gazebo Fortress bringup for aiot_autocar_prime_sim_v3_nav (ROS 2 Humble)."""
 import os
+import re
+import subprocess
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, TimerAction
 from launch.conditions import IfCondition, UnlessCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration, FindExecutable
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+
+
+def reject_existing_sim_clock(_context):
+    """Prevent two simulator launches from publishing competing /clock data."""
+    try:
+        result = subprocess.run(
+            ['ros2', 'topic', 'info', '/clock', '--verbose'],
+            capture_output=True,
+            text=True,
+            timeout=5.0,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError(f'Could not check for an existing /clock publisher: {exc}') from exc
+
+    match = re.search(r'Publisher count:\s*(\d+)', result.stdout)
+    if match and int(match.group(1)) > 0:
+        raise RuntimeError(
+            'A /clock publisher is already active. Stop the previous simulation '
+            'with Ctrl+C in its launch terminal before starting another one. '
+            'Running two Gazebo sessions together makes ROS time jump and clears TF buffers.'
+        )
+    if result.returncode != 0 and 'Unknown topic' not in result.stdout + result.stderr:
+        raise RuntimeError(
+            'Could not verify /clock publisher state before launching Gazebo: '
+            f'{(result.stdout + result.stderr).strip()}'
+        )
+    return []
 
 def generate_launch_description():
     pkg_share = get_package_share_directory('aiot_autocar_prime_sim_v3_nav')
@@ -107,6 +137,7 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        OpaqueFunction(function=reject_existing_sim_clock),
         DeclareLaunchArgument('world', default_value=default_world, description='Gazebo Fortress maze world.'),
         DeclareLaunchArgument('gui', default_value='true'),
         DeclareLaunchArgument('use_sim_time', default_value='true'),

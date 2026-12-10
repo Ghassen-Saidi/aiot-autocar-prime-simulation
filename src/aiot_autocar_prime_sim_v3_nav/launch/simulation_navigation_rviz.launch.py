@@ -88,7 +88,8 @@ def generate_launch_description():
         DeclareLaunchArgument('spawn_z', default_value='0.0'),
         DeclareLaunchArgument('spawn_yaw', default_value='0.0'),
         simulation,
-        # simulation_navigation starts Nav2 after 18 s. Start RViz after that
-        # startup window so /map and AMCL's map -> odom TF are available.
-        TimerAction(period=25.0, actions=[rviz]),
+        # simulation_navigation starts Nav2 after 18 s. Give Gazebo, the drive
+        # controller, AMCL, and their dynamic TF streams time to become
+        # available before RViz subscribes to the first LaserScan messages.
+        TimerAction(period=35.0, actions=[rviz]),
     ])

@@ -14,7 +14,7 @@ The model is an engineering approximation, not an official Hanback CAD model. Se
 - Added `launch/mapping.launch.py` to start Gazebo and then SLAM in one command. It defaults to the included static obstacle maze and spawns the robot at a safe starting pose (`x=2.0`, `y=-2.0`).
 - Added `config/nav2_params.yaml`, an Ackermann-compatible Nav2 setup using Smac Hybrid-A* (Dubins), Regulated Pure Pursuit, AMCL, static/global and rolling/local costmaps, and a conservative initial speed limit.
 - Added `behavior_trees/navigate_to_pose_ackermann.xml`; it replans continuously and uses only costmap-clearing/wait recovery (no spin-in-place or reverse recovery).
-- Added `launch/nav2.launch.py` for Nav2 on an already-running Gazebo simulation and `launch/simulation_navigation.launch.py` to start Gazebo and Nav2 together. Nav2's smoothed velocity output is relayed to the Ackermann controller command topic.
+- Added `launch/nav2.launch.py` for Nav2 on an already-running Gazebo simulation and `launch/simulation_navigation_rviz.launch.py` to start Gazebo, Nav2, and RViz together. Nav2's smoothed velocity output is relayed to the Ackermann controller command topic.
 
 ## Required environment
 
@@ -358,14 +358,24 @@ ros2 run nav2_map_server map_saver_cli -f ~/maps/prime_map \
 
 This produces `~/maps/prime_map.yaml` and `~/maps/prime_map.pgm`.
 
-### 3. Start Gazebo and Nav2 with the saved map
+### 3. Start Gazebo, Nav2, and RViz with the saved map
 
 Stop the SLAM/mapping launch first. Then run the same world and initial spawn position used to create the map:
 
 ```bash
-ros2 launch aiot_autocar_prime_sim_v3_nav simulation_navigation.launch.py \
+ros2 launch aiot_autocar_prime_sim_v3_nav simulation_navigation_rviz.launch.py \
   map:=$HOME/maps/prime_map.yaml
 ```
+
+RViz starts 35 seconds after simulation startup, giving the drive controller,
+AMCL, and their TF streams time to initialize before RViz subscribes. A first
+scan can still be discarded if it arrives before RViz receives its matching TF;
+the scan-stamp TF check passed on subsequent scans in the fresh launch.
+
+Run only one simulator launch at a time. Stop an existing simulation with
+Ctrl+C in its launch terminal before starting another; the Gazebo launch now
+refuses to start when a `/clock` publisher is already active, since competing
+simulation clocks make TF buffers jump backward and clear their history.
 
 If Gazebo and the robot are already running, launch only Nav2 in another sourced terminal:
 
@@ -384,15 +394,7 @@ The relay is required because the robot's existing Ackermann controller does not
 
 ### 4. Send a navigation goal
 
-Open RViz with the included configuration:
-
-```bash
-ros2 run rviz2 rviz2 -d \
-  $(ros2 pkg prefix aiot_autocar_prime_sim_v3_nav)/share/aiot_autocar_prime_sim_v3_nav/rviz/nav2_navigation.rviz \
-  --ros-args -p use_sim_time:=true
-```
-
-In RViz:
+When RViz opens with the included navigation configuration, use:
 
 1. Set the **Fixed Frame** to `map` if it is not already set.
 2. The simulator uses the saved map's known start pose automatically; wait for the robot pose and LiDAR scan to align with the map.

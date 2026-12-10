@@ -37,7 +37,9 @@ class Monitor(Node):
   self.nodes_required=NAV_NODES if a.mode=="nav" else MAP_NODES
   self.topics=dict(TOPICS)
   if a.mode=="nav": self.topics.update(NAV_TOPICS)
-  self.services=set(SERVICES if a.mode=="nav" else {"/controller_manager/list_controllers"})
+  # rclpy.node.Node exposes a read-only `services` property, so keep the
+  # expected service set under a distinct name.
+  self.required_services=set(SERVICES if a.mode=="nav" else {"/controller_manager/list_controllers"})
   self.clock_ns=None; self.prev_clock=None; self.scan_ns=None; self.scan_frame=""
   self.last_clock=None; self.last_scan=None; self.last_tf=None; self.last_joint=None; self.last_odom=None; self.last_cmd=None
   self.counts={"clock":0,"scan":0,"tf":0,"joint_states":0,"odometry":0,"commands":0}
@@ -205,7 +207,7 @@ class Monitor(Node):
   now=time.monotonic(); uptime=now-self.started; grace=uptime<self.a.startup_grace
   nodes=sorted(f"{ns.rstrip('/')}/{n}".replace("//","/") for n,ns in self.get_node_names_and_namespaces())
   node_set=set(nodes); service_set={s for s,_ in self.get_service_names_and_types()}
-  missing_nodes=sorted(self.nodes_required-node_set); missing_services=sorted(self.services-service_set)
+  missing_nodes=sorted(self.nodes_required-node_set); missing_services=sorted(self.required_services-service_set)
   self.query_sim_time(nodes); self.probe_controller_manager(); self.probe_nav_action(); tf=self.check_tf(); map_tf=self.check_map_tf(); checks=[]
   def add(level,msg): checks.append((level,msg))
   if self.last_clock is None: add("WARN" if grace else "FAIL","/clock has no messages")
